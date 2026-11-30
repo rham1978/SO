@@ -4,8 +4,8 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
-KPIS = ("L", "tts_full_days_mean", "total_atenciones", "tts_first_days_mean", "tts_post_days_mean",
-        "en_sistema_final")
+KPIS = ("L", "tts_full_days_mean", "total_atenciones", "post_completed", "tts_first_days_mean",
+        "tts_post_days_mean", "en_sistema_final")
 
 
 def _job(args):
