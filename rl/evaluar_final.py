@@ -31,7 +31,7 @@ import torch
 from scipy import stats
 
 from catalogo import CATALOGO, ACCION_BASE
-from entorno import SEMILLAS_TEST, SEMILLAS_HUMO, OBS_NAMES
+from entorno import SEMILLAS_TEST, SEMILLAS_HUMO, SEMILLAS_VAL, OBS_NAMES
 from evaluar import evaluar, KPIS
 from politicas_referencia import hacer_fija, hacer_aleatoria, SMAC_SK_CFG, evaluar_operacion_actual
 from comun import cargar_politica
@@ -89,7 +89,7 @@ def interpretar(path, semillas, out):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--semillas", choices=["prueba", "humo"], required=True)
+    p.add_argument("--semillas", choices=["prueba", "humo", "validacion"], required=True)
     p.add_argument("--refs", required=True)
     p.add_argument("--agentes", default="resultados/*_s*/mejor.pt")
     p.add_argument("--n_interp", type=int, default=5)
@@ -99,7 +99,7 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True)
     a = p.parse_args()
     semillas = (list(range(SEMILLAS_TEST.start, SEMILLAS_TEST.start + a.n_prueba)) if a.semillas == "prueba"
-                else list(SEMILLAS_HUMO[50:60]))
+                else list(SEMILLAS_VAL) if a.semillas == "validacion" else list(SEMILLAS_HUMO[50:60]))
     os.makedirs(a.out, exist_ok=True)
     refs = json.load(open(a.refs))
     a_fija = int(refs["mejor_fija"])
@@ -131,15 +131,22 @@ if __name__ == "__main__":
         fila = {k: {"media": float(np.mean([x[k] for x in r])), "ic95": ic95([x[k] for x in r])} for k in KPIS}
         if nombre != "mejor_fija":
             fila["dif_pareada_L_vs_mejor_fija"] = pareada(r, res["mejor_fija"])[1]
+            # Indicadores interpretables, también pareados por semilla frente a la mejor fija
+            fila["dif_pareada_vs_mejor_fija"] = {k: pareada(r, res["mejor_fija"], k)[1] for k in KPIS}
         tabla[nombre] = fila
     # Agentes: promedio entre inicializaciones de Δ_s, y dispersión entre inicializaciones
     for metodo, nombres in por_metodo.items():
         D = np.stack([pareada(res[n], res["mejor_fija"])[0] for n in nombres])  # (inits, semillas)
         d = D.mean(0)
-        tabla[f"{metodo} (prom. {len(nombres)} inic.)"] = {"dif_pareada_L_vs_mejor_fija": {
-            "media": float(d.mean()), "ic95": ic95(d),
-            "wilcoxon_p": float(stats.wilcoxon(d).pvalue) if len(d) >= 6 and np.any(d != 0) else float("nan"),
-            "entre_inic_media": [float(x) for x in D.mean(1)]}}
+        fila = {}
+        for k in KPIS:
+            Dk = np.stack([pareada(res[n], res["mejor_fija"], k)[0] for n in nombres])
+            dk = Dk.mean(0)
+            fila[k] = {"media": float(dk.mean()), "ic95": ic95(dk),
+                       "wilcoxon_p": float(stats.wilcoxon(dk).pvalue) if len(dk) >= 6 and np.any(dk != 0) else float("nan"),
+                       "entre_inic_media": [float(x) for x in Dk.mean(1)]}
+        tabla[f"{metodo} (prom. {len(nombres)} inic.)"] = {"dif_pareada_L_vs_mejor_fija": fila["L"],
+                                                          "dif_pareada_vs_mejor_fija": fila}
 
     interp = {}
     for path in agentes:
