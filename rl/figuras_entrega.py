@@ -121,16 +121,15 @@ def fig_datos(refs, esc, out):
 
 def fig_particion(out):
     fig, ax = plt.subplots(figsize=(7.2, 2.4)); ax.axis("off"); ax.set_xlim(-0.05, 10.05); ax.set_ylim(0, 3.1)
-    w = 1.9
+    w = 2.5
     cajas = [
-        (0.0, "Entrenamiento", "semillas 0–9 799\n2M: + 100 000–\n199 999", "actualizar los pesos\nde las redes", "#bee3f8", "-"),
-        (2.03, "Normalizador", "semillas 9 800–9 999\n200 años con\npolítica aleatoria", "media y DE del estado\n(fijas, no móviles)", "#e2e8f0", "-"),
-        (4.06, "Validación", "semillas\n10 000–10 099\n(100 años)", "hiperparámetros, punto\nde control, mejor fija,\nSMAC-SK", "#fefcbf", "-"),
-        (6.09, "Prueba", "500 000–500 029 (30)\n2M: 500 000–\n500 099 (100)", "una sola evaluación\nde cada política final", "#fed7d7", "-"),
-        (8.12, "Humo", "900 000+", "solo pruebas\ndel código", "white", "--"),
+        (0.0, "Entrenamiento", "semillas 0–9 799\n2M: + 100 000–199 999", "actualizar los pesos\nde las redes", "#bee3f8", "-"),
+        (2.5, "Normalizador", "semillas 9 800–9 999\n200 años con\npolítica aleatoria", "media y DE del estado\n(fijas, no móviles)", "#e2e8f0", "-"),
+        (5.0, "Validación", "semillas\n10 000–10 099\n(100 años)", "hiperparámetros, punto de\ncontrol, mejor fija, SMAC-SK", "#fefcbf", "-"),
+        (7.5, "Prueba", "500 000–500 029 (30)\n2M: 500 000–500 099 (100)", "una sola evaluación\nde cada política final", "#fed7d7", "-"),
     ]
     for x, t, sub, uso, c, ls in cajas:
-        ax.add_patch(FancyBboxPatch((x + 0.04, 1.4), w - 0.08, 1.6, boxstyle="round,pad=0.03", fc=c, ec="#4a5568", lw=0.8, ls=ls))
+        ax.add_patch(FancyBboxPatch((x + 0.08, 1.4), w - 0.16, 1.6, boxstyle="round,pad=0.03", fc=c, ec="#4a5568", lw=0.8, ls=ls))
         ax.text(x + w / 2, 2.78, t, ha="center", va="center", fontweight="bold", fontsize=8.5)
         ax.text(x + w / 2, 2.0, sub, ha="center", va="center", fontsize=6.8)
         ax.text(x + w / 2, 0.8, uso, ha="center", va="center", fontsize=6.8, color="#2d3748")
