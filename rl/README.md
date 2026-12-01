@@ -36,29 +36,22 @@ configuración fija y a una política aleatoria, con el mismo presupuesto de cup
 - **Estado (17):** pacientes esperando 1ra consulta por prioridad, pacientes por etapa post (agendado 1ra, control, prequirúrgico, quirúrgico, otros), antigüedad media de la espera, pacientes esperando cupo de examen, controles bloqueados la semana anterior, semana del año (seno/coseno), cupos de la semana anterior (4 palancas).
 - **Recompensa:** −(pacientes en el sistema × días) / 1000 en la semana, muestreado al cierre de cada día.
 - **Métrica principal:** L = pacientes promedio en el sistema = pacientes·día / 364 (ley de Little).
-- **Particiones (semillas del simulador):** entrenamiento 0–9999 (las últimas 200 solo para la normalización), validación 10000–10099, prueba 500000–500029 (mismo bloque con que `benchmark_riguroso.py` re-evaluó los incumbentes de SMAC y demás métodos), humo 900000+ (solo pruebas del pipeline).
+- **Particiones (semillas del simulador):** entrenamiento 0–9999 (las últimas 200 solo para la normalización), validación 10000–10099, prueba 500000–500029 en la corrida principal y 500000–500099 en la de 2 M pasos (mismo bloque con que `benchmark_riguroso.py` re-evaluó los incumbentes de SMAC y demás métodos), humo 900000+ (solo pruebas del pipeline).
+- **Estandarización:** el estado se estandariza (z-score) con media y desviación FIJAS, calculadas una vez con 200 años de política aleatoria en las semillas 9800–9999 de entrenamiento (`comun.Normalizador`), iguales para los tres agentes. La recompensa se divide por 10 (constante). Las ventajas se estandarizan dentro de cada lote de 8 años (REINFORCE y PPO). Nada usa validación ni prueba.
 - **Supuestos fijos:** `publish_lead_workdays = 1`, capacidades fijas (no aleatorias) para 1ra consulta y control, cirugía = 20/semana.
 
 ## Reproducir
 
-Para correr en tu propio computador, ver [`CORRER_EN_PC.md`](CORRER_EN_PC.md).
+Guía paso a paso y tabla completa de qué script regenera cada tabla y figura del informe final: `../LEEME.md`
+(en el .zip de entrega) o, resumido:
 
 ```bash
 pip install -r requirements.txt
-python validar_estadistico.py 12        # simulador original vs rápido (~5 min, 4 núcleos)
-./corrida_humo.sh                       # corrida pequeña de punta a punta (~35 min, 4 núcleos)
-python politicas_referencia.py          # referencias en validación (presupuesto completo)
+python reproducir.py rapido     # tablas (CSV) y figuras desde los resultados guardados, ≈ 3 min
+python reproducir.py evaluar    # + re-simula la prueba de las Tablas 6 y 7 con los pesos entregados
+python reproducir.py todo       # + sensibilidad, validez de respuesta y equivalencia corta del simulador
 ```
 
-## Qué script regenera cada figura y tabla del informe
-
-Todo se lee desde `resultados/completa/` (pesos `*/mejor.pt`, `referencias.json`, `smac_sk.json`), así que no hace falta reentrenar.
-
-| Resultado del informe | Script | Tiempo aprox. (4 núcleos) | Salida |
-|---|---|---|---|
-| Tabla 1 (resultados en prueba) | `python evaluar_final.py --semillas prueba --refs resultados/completa/referencias.json --agentes "resultados/completa/*_s*/mejor.pt" --out resultados/completa/prueba` | 10 min | `prueba/final.json`, `prueba/por_semilla.csv` |
-| Fig. 4 y texto de sensibilidad | `python sensibilidad.py --dir resultados/completa` | 15 min | `sensibilidad/sensibilidad.json` |
-| Validez de respuesta del indicador L | `python indicadores.py 30` | 15 min | `resultados/indicadores.json` |
-| Tabla A1 (equivalencia del simulador) | `python validar_equivalencia.py 100` | 1 h 15 (8 semillas: 3 min) | `validacion_equivalencia.json` |
-| Fig. 1 (pareada), Fig. 2 (curvas), Fig. 3 (mapa de acciones) y Fig. 4 | `python figuras_informe.py --dir resultados/completa --out figuras` | 1 min | `figuras/*.png` |
-| Todo desde cero (entrenamiento incluido) | `python corrida_completa.py --out resultados/completa_pc` | ≈ 9 h | toda la carpeta |
+Archivos nuevos de la entrega final: `corrida_larga.py` y `seleccion_val.py` (robustez con 2 000 000 de pasos),
+`figuras_entrega.py` (Fig. 1 datos, Fig. 2 partición, Fig. 5 robustez), `tablas_informe.py` (Tablas 6, 7 y B1 en CSV)
+y `reproducir.py`.
