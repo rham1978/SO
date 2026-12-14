@@ -1,0 +1,17 @@
+{
+  "version_congelada": {
+    "commit": "0f61a67",
+    "fecha": "2026-07-28",
+    "archivo": "simulador_clinica_baseline.py",
+    "sha256": "1bd48b150de9f0b675e5d9275d8301fc75d1f97a35bd55d8cea6922fa9edd11f",
+    "nota": "Expiración de cupos pasados con popleft (corrige el borrado total de cupos al publicar)."
+  },
+  "version_ifors_referencia": {
+    "commit": "a47ef13",
+    "fecha": "2026-06-10",
+    "archivo": "simulador_ifors2026/simulador_clinica_baseline.py",
+    "sha256": "f06b73c5956db6a4b10dfd9ef21ff3407353c05480d0894ac3e370d9ed5f0fdc",
+    "nota": "Versión con la que se obtuvieron los resultados de IFORS."
+  },
+  "estado": "congelada para el benchmark del paper HCMS, pendiente de validar contra datos de sept-2025"
+}

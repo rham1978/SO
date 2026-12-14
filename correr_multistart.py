@@ -89,6 +89,8 @@ def main():
         for s in range(a.n_seeds):
             print(s, x0_dict(s, m11))
         return
+    from verificar_simulador import verificar
+    verificar()   # aborta si el simulador no es la versión congelada
     base.ejecutar(a.modulos, a.n_seeds, a.n_cores, Path(a.out))
 
 
