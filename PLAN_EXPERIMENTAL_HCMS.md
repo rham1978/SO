@@ -18,7 +18,12 @@ Restricción vigente: `simulador_clinica_baseline.py` no se modifica. Los cambio
 
 - Índice de recursos relativo al incumbente: C(x) = promedio de x_i / x_i,inc sobre los 7 recursos (horas especialista, horas control post, cupos laboratorio, cupos eco matrona, cupos eco UGD, matronas, agentes). Pesos iguales; se declara como limitación.
 - Tasas administrativas: fijar su mínimo en el mejor valor histórico del centro o asignarles un costo de esfuerzo. Sin esto siempre caen en 5 %.
-- Tres variantes:
+- Formulación elegida: biobjetivo (ATS, C(x)). C(x) es exacto (sin ruido), solo el ATS es estocástico.
+  - Frente por epsilon-restricción: para cada B se resuelve min ATS sujeto a C(x) <= B (los 7 métodos soportan esto).
+  - Comparación adicional para SMAC: ParEGO nativo de SMAC3, una corrida entrega el frente.
+  - Métrica entre métodos: hipervolumen por seed con punto de referencia (C=1, ATS=263) o uno peor que todos; Wilcoxon pareado entre seeds.
+  - El incumbente y las políticas manuales se ubican como puntos en el plano (C, ATS).
+- Variantes del problema (la biobjetivo reemplaza a P1 como análisis principal):
   - P0 sin restricción (referencia, como IFORS).
   - P1 con presupuesto C(x) <= B, B en {1,0; 1,25; 1,5; 2,0}. Reparametrización por proporciones de un presupuesto fijo, o costo alto si C > B.
   - P2 penalizado: ATS + lambda*C(x), lambda barrido como sensibilidad.
