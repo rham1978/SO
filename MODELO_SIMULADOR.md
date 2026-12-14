@@ -10,7 +10,8 @@ Lista inicial sembrada (388 pacientes)   ─┤
                                           ▼
  Reconversión (revisión, prioridad) → Revisión matrona → ajuste local
                                           │
-                 ┌── dx especial (share) ─┴─► ruta quirúrgica directa
+                 ┌── 20 % (special_dx_share): exámenes (eco+lab) ANTES de la 1ª consulta,
+                 │      luego agenda 1ª consulta; tras ella va a cirugía
                  ▼
  Cola de primera consulta (alta/media/baja)
                  │  agente UGD llama: no contactable (p) → reintentos → sale del sistema
