@@ -478,6 +478,25 @@ ASTRO-DF     & $218.6\pm0.5$  & $-16.9\%$ & $217.8\pm5.0$ & 2{,}102 & 180      &
 
 Every method reduces ATS relative to the incumbent in all 15 runs: the worst run of every method (238.4 days or lower) remains below the incumbent mean of 263.0 days (one-sided Wilcoxon signed-rank test of the 15 run-level means against 263.0, $p = 3.1\times10^{-5}$ for every method, the smallest value attainable with 15 runs). Mean reductions range from 16.9\% (ASTRO-DF) to 21.3\% (SPSA), and the best run of each method other than ASTRO-DF reaches 27--34\%. The best-run configurations also serve more patients than the incumbent (Figure~\ref{fig:Pareto}), with no wait-time/throughput trade-off. The best-run column is selected among 15 runs and is therefore optimistic as an estimate of what a single run delivers; the run-level mean is the unbiased summary.
 
+A fair comparison also requires asking how much of this gain a manager could obtain without an optimizer. Table~\ref{tab:manual} evaluates three expert-driven policies in the same simulator. ``Management'' fixes the weekly slot counts at the incumbent's base values, lowers the administrative rates to 10\%, and lengthens the scheduling lead time to 7 working days. ``Mgmt+Cap'' additionally raises first-consultation slots to 30, the number of agents to two, the number of midwives to two, and midwife ultrasound slots to 25. ``Mgmt+Cap v2'' goes further (40 first-consultation slots, which exceeds the range explored by the optimizers; three agents; 50 post-control slots; 50 ultrasound and 50 laboratory slots). All three improve on the incumbent, by 8--9\%, but none comes close to the optimized configurations: the best expert-driven policy (238.2 days) is only comparable to the worst individual optimizer runs (238.4 days or lower, Table~\ref{tab:results}) and lies 20--34 days above the run-level mean of every method. Because Mgmt+Cap v2 already uses more first-consultation slots than the optimizers are allowed (40 vs.\ an upper bound of 30), the optimizers' advantage cannot be attributed to a larger resource envelope; we have not, however, tested whether it persists when resources are capped at the incumbent's levels, which would require a cost model (Section~\ref{sec:discussion}).
+
+\begin{table}[H]
+\centering
+\caption{Expert-driven policies in the same simulator (18 replications, common random numbers), compared with the incumbent.}
+\label{tab:manual}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Policy & ATS $\mu\pm\sigma$ (days) & Served & $\Delta$ vs.\ Incumbent \\
+\midrule
+Incumbent        & $263.0\pm7.1$ & 1{,}148 & --- \\
+Management       & $240.8\pm4.8$ & 1{,}703 & $-22.2$ ($-8\%$) \\
+Mgmt+Cap         & $239.5\pm5.1$ & 2{,}204 & $-23.5$ ($-9\%$) \\
+Mgmt+Cap v2      & $238.2\pm4.7$ & 2{,}261 & $-24.7$ ($-9\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 Differences among methods are small compared with the gain over the incumbent. SPSA has the lowest mean ATS ($207.1$ days), and SMAC-SK is statistically indistinguishable from it (paired Wilcoxon signed-rank test over the 15 macro-seeds, $p = 0.25$). SMAC-GP+EI attains a lower mean than SMAC-SK ($209.3$ vs.\ $215.2$ days; $p = 0.007$), the only one of the six pairwise comparisons involving SMAC-SK that survives a Bonferroni correction; SMAC-SK is better than SK-KGCP ($p = 0.033$, not significant after correction) and indistinguishable from SMAC-RF ($p = 0.89$), SK-Adaptive ($p = 0.18$), and ASTRO-DF ($p = 0.72$).
 
 Run-to-run variability differs more than the means. SPSA's runs spread over $\sigma = 22.1$ days, against $14.9$ for SMAC-SK, $15.7$ for SMAC-GP+EI, and $11.9$--$14.6$ for SK-KGCP, SMAC-RF, and SK-Adaptive. SMAC-SK is therefore less variable than SPSA, but it is not the least variable method.
