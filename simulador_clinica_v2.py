@@ -2021,13 +2021,14 @@ class ClinicModelAdjusted(ClinicModelBase):
                 yield self.env.timeout(pub_t - self.env.now)
 
             now = self.env.now
-            # v2: slots de semanas anteriores no usados se descartan al publicar la semana siguiente
-            # (comportamiento real: la agenda semanal expira; no se acumula entre semanas)
-            slots_expired = len(self.slot_times)
+            # v2: expirar solo slots de semanas anteriores a la que se publica ahora.
+            # Slots futuros (ya publicados con más anticipo) se conservan.
+            slots_expired = sum(1 for s in self.slot_times if s < week_start)
             if not hasattr(self.kpis, 'slots_expired_total'):
                 self.kpis.slots_expired_total = 0
             self.kpis.slots_expired_total += slots_expired
-            self.slot_times.clear()
+            while self.slot_times and self.slot_times[0] < week_start:
+                self.slot_times.popleft()
 
             self.published_at = now
             self.earliest_bookable_time = now + self.cfg.min_lead_publish_hours * 60
@@ -2088,12 +2089,13 @@ class ClinicModelAdjusted(ClinicModelBase):
                 yield self.env.timeout(pub_t - self.env.now)
 
             now = self.env.now
-            # v2: mismo principio — slots de post-control no usados expiran al publicar semana siguiente
-            post_slots_expired = len(self.post_control_slots)
+            # v2: expirar solo slots de post-control de semanas anteriores a la que se publica ahora
+            post_slots_expired = sum(1 for s in self.post_control_slots if s < week_start)
             if not hasattr(self.kpis, 'post_slots_expired_total'):
                 self.kpis.post_slots_expired_total = 0
             self.kpis.post_slots_expired_total += post_slots_expired
-            self.post_control_slots.clear()
+            while self.post_control_slots and self.post_control_slots[0] < week_start:
+                self.post_control_slots.popleft()
 
             if self.cfg.use_fixed_post_control_hours:
                 week_capacity_raw = int(self.cfg.fixed_post_control_capacity)
