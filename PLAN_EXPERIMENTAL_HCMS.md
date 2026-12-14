@@ -26,7 +26,7 @@ Restricción vigente: `simulador_clinica_baseline.py` no se modifica. Los cambio
 - Variantes del problema (la biobjetivo reemplaza a P1 como análisis principal):
   - P0 sin restricción (referencia, como IFORS).
   - P1 con presupuesto C(x) <= B, B en {1,0; 1,25; 1,5; 2,0}. Reparametrización por proporciones de un presupuesto fijo, o costo alto si C > B.
-  - P2 penalizado: ATS + lambda*C(x), lambda barrido como sensibilidad.
+  - P2 penalizado: ATS + lambda*C(x), lambda barrido como sensibilidad. Con los datos de IFORS (90 configuraciones finales, sin ASTRO-DF) la pendiente del frente es -16 días por unidad de C entre C=1,2 y 1,5, y -1,5 entre 1,5 y 1,9; grilla propuesta lambda en {1, 2, 5, 10, 20, 50} días por unidad de C. C se expresa como porcentaje del incumbente.
 
 ## Fase 2. Líneas base
 
