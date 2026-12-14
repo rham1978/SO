@@ -30,6 +30,8 @@ Estado al 14-dic-2026. Nada de lo marcado "pendiente" debe lanzarse antes de cer
 - Núcleos de la máquina de Pelluhue.
 - Confirmar versión congelada tras la validación (0f61a67 propuesta).
 
+- Presupuesto del plan nuevo: 300 réplicas por corrida (`--b_sim 300`, por defecto en `correr_multistart.py`). Duplica el cómputo respecto de IFORS.
+
 ## 4. Paper: pendientes que no dependen de cómputo
 
 - Reemplazar afirmaciones falsas: "aumentos modestos de capacidad" y "todas las tasas llegan a ~5 %" (solo SMAC-SK y SK-Adaptive).

@@ -46,7 +46,7 @@ Restricción: `simulador_clinica_baseline.py` no se modifica. KPI nuevos salen d
 | C1 | SMAC-SK, SPSA, SMAC-GP+EI | J_λ* y J_λ bajo | 15 |
 | C2 | SMAC-RF, SK-Adaptive, SK-KGCP, ASTRO-DF | J_λ* | 15 |
 | C3 | SMAC-SK | J_λ para toda la grilla | 15 (si hay cómputo; si no, 5) |
-- Presupuesto igualado en llamadas reales al simulador (hoy: SPSA 110, ASTRO-DF 180, SK-Adaptive 175–237, resto 150). Un método que usa menos se reporta con su uso real o se completa hasta el mismo número.
+- Presupuesto: 300 réplicas del simulador por corrida para todos los métodos, contadas con el mismo criterio (en IFORS fueron 150 nominales: SMAC 50 configuraciones × 3 réplicas, SPSA 110, ASTRO-DF 180, SK-Adaptive 175–237). Con 300, SMAC visita unas 100 configuraciones. Se reporta, por método, réplicas reales usadas y configuraciones distintas visitadas. Un método que no llegue a 300 se completa o se declara.
 - n_r y reglas de réplica de cada método, como hoy; se documentan.
 - Cada seed de búsqueda es independiente. Misma lista de seeds de búsqueda para todos los métodos (pareo por seed).
 
@@ -80,12 +80,12 @@ Restricción: `simulador_clinica_baseline.py` no se modifica. KPI nuevos salen d
 
 ## 7. Cómputo
 
-Unidad medida en IFORS: ~17 h por (método, seed) con 150 evaluaciones. Cada bloque:
+Unidad medida en IFORS: ~17 h por (método, seed) con 150 réplicas. Con 300 réplicas el costo se duplica (~34 h; ASTRO-DF más). Cifras con la unidad de 17 h; multiplicar por 2 para 300 réplicas. Cada bloque:
 - B (piloto): 3 seeds × 6 λ × 17 h ≈ 306 h.
 - C1: 3 métodos × 2 λ × 15 seeds ≈ 1.530 h.
 - C2: 4 métodos × 15 seeds ≈ 1.020 h.
 - C3 (resto de la grilla): 4 λ extra × 15 seeds ≈ 1.020 h (o 340 h con 5 seeds).
-- Total ≈ 2.900–3.900 h-corrida. El tiempo real es ese total dividido entre el número de corridas en paralelo.
+- Total ≈ 2.900–3.900 h-corrida con 150 réplicas; ≈ 5.800–7.800 h con 300. El tiempo real es ese total dividido entre el número de corridas en paralelo.
 - Cuello de botella del simulador: `_book_from_pool` reintenta cada 10 min simulados; más pacientes esperando cupos de exámenes = más lento. No se acelera sin cambiar el modelo.
 
 ## 8. Orden de ejecución

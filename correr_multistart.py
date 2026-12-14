@@ -27,7 +27,8 @@ log = logging.getLogger("multistart")
 def _correr_m11_ms(macro_seed: int) -> dict:
     import modulo_11_astrodf as m11
     import modulo_comparativa_caja_negra as comp
-    max_iter = max(1, base.B_SIM // 30)
+    # ASTRO-DF consumió ~36 réplicas por iteración en IFORS (5 iter -> 180 réplicas)
+    max_iter = max(1, round(base.B_SIM / 36))
     x0 = x0_dict(macro_seed, m11)
     log.info("M11 seed=%d x0=%s", macro_seed, x0)
     res = m11.optimizar_astro_df(
@@ -51,7 +52,8 @@ def _correr_m13_ms(macro_seed: int) -> dict:
     import modulo13_spsa as m13
     import modulo_comparativa_caja_negra as comp
     n_reps = 5
-    max_iter = max(1, base.B_SIM // (3 * n_reps))
+    # historia incluye x0; cada entrada = 2*n_reps réplicas => B réplicas = (max_iter+1)*2*n_reps
+    max_iter = max(1, base.B_SIM // (2 * n_reps) - 1)
     x0 = x0_dict(macro_seed, m13)
     log.info("M13 seed=%d x0=%s", macro_seed, x0)
     res = m13.optimizar_spsa(
@@ -72,6 +74,8 @@ def _correr_m13_ms(macro_seed: int) -> dict:
 
 
 base._RUNNERS.update({"M11": _correr_m11_ms, "M13": _correr_m13_ms})
+# Con spawn, los procesos hijos reimportan este módulo: el presupuesto viaja por variable de entorno
+base.B_SIM = int(os.environ.get("B_SIM_MS", "300"))
 
 
 def main():
@@ -80,6 +84,8 @@ def main():
     ap.add_argument("--n_seeds", type=int, default=5)
     ap.add_argument("--n_cores", type=int, default=min(4, os.cpu_count() or 2))
     ap.add_argument("--out", default="pipeline_out/resultados_multistart")
+    ap.add_argument("--b_sim", type=int, default=300,
+                    help="Presupuesto de réplicas del simulador por corrida (plan nuevo: 300).")
     ap.add_argument("--solo_puntos", action="store_true",
                     help="Solo imprime los puntos de partida y termina.")
     a = ap.parse_args()
@@ -89,6 +95,8 @@ def main():
         for s in range(a.n_seeds):
             print(s, x0_dict(s, m11))
         return
+    os.environ["B_SIM_MS"] = str(a.b_sim)   # heredada por los procesos spawn
+    base.B_SIM = a.b_sim
     from verificar_simulador import verificar
     verificar()   # aborta si el simulador no es la versión congelada
     base.ejecutar(a.modulos, a.n_seeds, a.n_cores, Path(a.out))
