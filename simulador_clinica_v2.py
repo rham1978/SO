@@ -642,6 +642,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         env.process(self.weekly_mat_exam_slots_loop())
         env.process(self.preq_weekly_selector_loop())
         env.process(self.weekly_surgery_tokens_loop())
+        env.process(self.weekly_slot_expiry_loop())
 
         self._seed_backlog()
         self._seed_post_backlog()
@@ -2021,13 +2022,11 @@ class ClinicModelAdjusted(ClinicModelBase):
                 yield self.env.timeout(pub_t - self.env.now)
 
             now = self.env.now
-            # v2: expirar solo slots de semanas anteriores a la que se publica ahora.
-            # Slots futuros (ya publicados con más anticipo) se conservan.
-            slots_expired = sum(1 for s in self.slot_times if s < week_start)
+            slots_expired = sum(1 for s in self.slot_times if s < now)
             if not hasattr(self.kpis, 'slots_expired_total'):
                 self.kpis.slots_expired_total = 0
             self.kpis.slots_expired_total += slots_expired
-            while self.slot_times and self.slot_times[0] < week_start:
+            while self.slot_times and self.slot_times[0] < now:
                 self.slot_times.popleft()
 
             self.published_at = now
@@ -2089,12 +2088,11 @@ class ClinicModelAdjusted(ClinicModelBase):
                 yield self.env.timeout(pub_t - self.env.now)
 
             now = self.env.now
-            # v2: expirar solo slots de post-control de semanas anteriores a la que se publica ahora
-            post_slots_expired = sum(1 for s in self.post_control_slots if s < week_start)
+            post_slots_expired = sum(1 for s in self.post_control_slots if s < now)
             if not hasattr(self.kpis, 'post_slots_expired_total'):
                 self.kpis.post_slots_expired_total = 0
             self.kpis.post_slots_expired_total += post_slots_expired
-            while self.post_control_slots and self.post_control_slots[0] < week_start:
+            while self.post_control_slots and self.post_control_slots[0] < now:
                 self.post_control_slots.popleft()
 
             if self.cfg.use_fixed_post_control_hours:
@@ -2142,6 +2140,32 @@ class ClinicModelAdjusted(ClinicModelBase):
             )
             self.kpis.post_control_minutes_published += (
                 new_post_slots_this_week * self.cfg.consult_duration_min)
+            week += 1
+
+    def weekly_slot_expiry_loop(self):
+        """v2: al inicio de cada semana, descarta slots no usados de la semana anterior.
+        Esto refleja que la agenda semanal expira — los slots no se acumulan entre semanas."""
+        week = 1
+        while True:
+            week_start = week * 7 * 24 * 60
+            if week_start >= self.cfg.sim_time_min:
+                break
+            if self.env.now < week_start:
+                yield self.env.timeout(week_start - self.env.now)
+            # Descartar slots de 1ra consulta de semanas anteriores
+            expired_first = sum(1 for s in self.slot_times if s < week_start)
+            while self.slot_times and self.slot_times[0] < week_start:
+                self.slot_times.popleft()
+            # Descartar slots de post-control de semanas anteriores
+            expired_post = sum(1 for s in self.post_control_slots if s < week_start)
+            while self.post_control_slots and self.post_control_slots[0] < week_start:
+                self.post_control_slots.popleft()
+            # Registrar en KPIs
+            if not hasattr(self.kpis, 'slots_weekly_expired_first'):
+                self.kpis.slots_weekly_expired_first = 0
+                self.kpis.slots_weekly_expired_post  = 0
+            self.kpis.slots_weekly_expired_first += expired_first
+            self.kpis.slots_weekly_expired_post  += expired_post
             week += 1
 
     def weekly_ugd_us_slots_loop(self):
