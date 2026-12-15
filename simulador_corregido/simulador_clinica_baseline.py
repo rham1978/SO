@@ -1623,6 +1623,23 @@ class ClinicModelAdjusted(ClinicModelBase):
             if (not special_used) and (self.rng.random() < self.cfg.preq_special_treat_p):
                 special_used = True
                 yield self.env.timeout(self.cfg.preq_special_treat_days * 24 * 60)
+                # AUDITORIA etapa 10: tras el tratamiento especial: nuevo laboratorio (matrona),
+                # luego revision de matrona y recien despues cupo de control
+                lab_t2 = yield self.env.process(self._book_from_pool(
+                    self.mat_lab_slots, self.mat_exam_lock,
+                    not_before=self.env.now + self.cfg.mat_lab_lead_days * 24 * 60,
+                    waitslot_key='mat_lab_lead_preq_treat', pid=patient.pid))
+                if lab_t2 is None:
+                    self._complete_post(patient)
+                    return
+                ready2 = lab_t2 + self.cfg.mat_lab_duration_min
+                if self.env.now < ready2:
+                    yield self.env.timeout(ready2 - self.env.now)
+                yield self.env.process(self._matrona_work(
+                    self.cfg.matrona_review_min_low,
+                    self.cfg.matrona_review_min_high,
+                    pid=patient.pid))
+                exams_ready = self.env.now
                 continue
             done = self.env.event()
             need = PostNeed(
