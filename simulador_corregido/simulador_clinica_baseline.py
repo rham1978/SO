@@ -282,6 +282,8 @@ class SimConfig:
     endo_p_mid:        float = 0.12
     endo_p_low:        float = 0.08
     special_dx_share:  float = 0.20
+    # AUDITORIA etapa 7 (autor): alta directa tras la primera consulta
+    first_consult_discharge_p: float = 0.10
     special_dx_booking_min: float = 5.0
 
     # Matrona
@@ -517,7 +519,7 @@ class KPIs:
         self.post_completed = 0
         self.post_entered_by_pri  = {p: 0 for p in Priority}
         self.post_completed_by_pri= {p: 0 for p in Priority}
-        self.post_route_counts = {"control": 0, "preq": 0, "quir": 0}
+        self.post_route_counts = {"control": 0, "preq": 0, "quir": 0, "alta": 0}
         self.post_control_bookings = 0
         self.post_control_attended = 0
         self.post_control_blocked  = 0
@@ -1467,6 +1469,14 @@ class ClinicModelAdjusted(ClinicModelBase):
         tr2 = self.patient_trace.get(patient.pid)
         if tr2:
             tr2['first_done_at'] = float(t_first_end)
+
+        # AUDITORIA etapa 7 (autor): tras la primera consulta el 10 % recibe el alta y el 90 % pasa a post primera consulta
+        if self.rng.random() < self.cfg.first_consult_discharge_p:
+            self.kpis.post_route_counts['alta'] += 1
+            if tr2:
+                tr2['post_route'] = 'alta'
+            self._complete_post(patient)
+            return
 
         if patient.pid in self._special_dx_pids:
             # AUDITORIA etapa 7 (autor): diagnostico especial -> ruta pre-quirurgica y luego quirurgica
@@ -2614,6 +2624,7 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
     res["post_route_control"] = k.post_route_counts.get("control", 0)
     res["post_route_preq"]    = k.post_route_counts.get("preq", 0)
     res["post_route_quir"]    = k.post_route_counts.get("quir", 0)
+    res["post_route_alta"]    = k.post_route_counts.get("alta", 0)
 
     res["quir_altered_total"]      = k.quir_altered_total
     res["quir_altered_treatment"]  = k.quir_altered_treatment
