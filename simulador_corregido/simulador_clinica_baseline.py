@@ -227,8 +227,9 @@ class SimConfig:
     post_init_preq_n:           int   = 200
     post_init_control_n:        int   = 700
     post_init_surgery_waitlist_n: int = 170
+    # AUDITORIA etapas 1-2: misma mezcla de prioridad que las llegadas nuevas (decision del autor)
     post_init_priority_share: dict = field(default_factory=lambda: {
-        "high": 0.72, "mid": 0.26, "low": 0.02
+        "high": 0.65, "mid": 0.35, "low": 0.00005
     })
     post_backlog_beta_kappa: float = 10.0
 
