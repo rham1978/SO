@@ -10,7 +10,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 
 | # | Etapa | Código principal | Estado |
 |---|---|---|---|
-| 0 | Reloj, calendario, semillas, modo benchmark | `SimConfig`, `CAL_UGD`, `run_once` | ☐ |
+| 0 | Reloj, calendario, semillas, modo benchmark | `SimConfig`, `CAL_UGD`, `run_once` | ◐ |
 | 1 | Llegadas, rechazo APS, prioridad, endometriosis | `daily_arrivals`, `arrival_at` | ☐ |
 | 2 | Lista inicial sembrada (primera consulta y post-consulta) | `_seed_backlog`, `_seed_post_backlog` | ◐ |
 | 3 | Reconversión, revisión de matrona, ajuste local, ruta de exámenes previos (20 %) | `reconversion_pipeline`, `special_prefirst_route` | ◐ |
@@ -40,6 +40,10 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 12 | El ATS es el promedio de quienes terminan antes del día 364 (censura a la derecha). | Definición | Declarar o complementar |
 | 12 | `total_atenciones` suma primeras consultas y circuitos completados; no es el número de pacientes distintos. | Definición | Renombrar |
 | 6 | Los bloqueos y las citas sin uso devuelven al paciente a la cola; el texto del caso habla de pérdidas. | Texto del paper | Corregir el texto |
+| 0 | No hay feriados ni cierres: se asumen 260 días hábiles al año (lunes a viernes, 08:00–16:00). | Supuesto | Confirmar con el servicio |
+| 0 | Matrona trabaja 08–15 (7 h) y UGD 08–16 (8 h); la utilización de matrona usa 7 h. | Dato | Confirmar horarios |
+| 0 | Un solo generador aleatorio por réplica: al cambiar la configuración cambian todos los sorteos posteriores; no hay números aleatorios comunes entre configuraciones. | Diseño | Declarar; comparar con réplicas independientes |
+| 0 | La agenda se publica 5 días hábiles antes: en la práctica, el lunes a las 16:00 de la semana previa (una semana antes). | Parámetro | Confirmar con el servicio |
 
 ## Pruebas transversales planeadas
 
@@ -50,4 +54,5 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 
 ## Registro de decisiones
 
-(se completa etapa a etapa con el autor)
+Etapa 0, pruebas hechas (4 semanas, semilla 3): t=0 es lunes 00:00 y el primer minuto hábil es el lunes 08:00; sábado y domingo no son hábiles; el lunes 16:00 ya no es hábil; jornada UGD 2.400 min/semana (40 h), matrona 2.100 (35 h); el horizonte es semanas×7×24×60 min; dos ejecuciones con la misma semilla dan resultados idénticos. No se usa el módulo `random` más allá de sembrarlo.
+(las decisiones se registran etapa a etapa con el autor)
