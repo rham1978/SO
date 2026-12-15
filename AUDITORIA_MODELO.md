@@ -16,7 +16,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 3 | Reconversión, revisión de matrona, ajuste local, ruta de exámenes previos (20 %) | `reconversion_pipeline`, `special_prefirst_route` | ◐ |
 | 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ✔ |
 | 5 | Contacto y agendamiento por el agente UGD | `agent_dispatcher_first` | ✔ |
-| 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ◐ (aplicado, por validar con corrida larga) |
+| 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ✔ |
 | 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ☐ |
 | 8 | Exámenes (ecografía y laboratorio): publicación y reserva | `weekly_*_slots_loop`, `_book_from_pool` | ◐ |
 | 9 | Ruta de control | `route_control`, `agent_dispatcher_post_ugd`, `dispatcher_post_matrona`, `post_control_appointment_event` | ◐ |
@@ -62,10 +62,10 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 5 | Contactabilidad: el modelo usaba 85 % (no contactable 0,15) en el incumbente; el autor indica 70 % en el incumbente, que sube a 85 % si aumentan los días de publicación. | Parámetro | Corregido: `not_contactable_p = 0.30` en `simulador_corregido/` |
 | 5 | Diseño de variables: se reemplaza `dias_publicacion` por la contactabilidad como variable de decisión (los días de publicación quedan fijos en 5). Rango confirmado por el autor: contactabilidad 70 %–85 % (no contactable 0,30 a 0,15; incumbente 0,30). | Diseño | Cerrado; pendiente actualizar `modulo_11_astrodf.py` y los demás módulos (rango de `pct_no_contactabilidad` a 0,15–0,30 y quitar `dias_publicacion`) |
 | 6 | Confirmación 48 h antes (solo citas con más de 48 h de anticipación): el 22 % cancela y **sale del sistema** (cierre `canceled`, sin reingreso); el 25 % de los restantes no confirma y vuelve a la fila. En el Excel (CMI, consulta nueva, 325 egresos) las salidas por renuncia (5) e inasistencia (1) suman ~2 %. | Error | Corregido según el diagrama del servicio: quien no confirma (22 %) libera el cupo y se reagenda; ya no sale del sistema |
-| 6 | Bloqueo (32 %): el médico cancela el cupo; el cupo se pierde (no vuelve al conjunto) y el paciente vuelve a la lista de espera, con reagendamiento desde la siguiente publicación. `unused_pct` vale 0. | Supuesto | Confirmado por el autor (el modelo ya lo hace así); falta confirmar cuándo puede reagendar y los cupos sin usar |
+| 6 | Bloqueo (32 %): el médico cancela el cupo; el cupo se pierde (no vuelve al conjunto) y el paciente vuelve a la lista de espera, con reagendamiento desde la siguiente publicación. `unused_pct` vale 0. | Supuesto | Cerrado: el paciente reagenda desde la siguiente publicación; los cupos que no se ocupan se pierden |
 | 6 | Cancelación 'a la hora' en citas agendadas con menos de 48 h (33 %): no existía. | Omisión | Corregido (autor): vuelve a la lista de espera y puede reagendar desde la siguiente publicación (`short_cancel_p=0.33`) |
 | 6 | CNU: 0 % en el modelo; 7 % en el diagrama. Bloqueo 32 % y CNU 7 % son del total de citas (un solo sorteo). | Parámetro | Corregido: `cnu_pct=0.07` |
-| 6 | Duración de la primera consulta: 20 min en el modelo; el autor indica 30 min. El control post sigue en 20 min (por confirmar). | Parámetro | Corregido: nuevo parámetro `first_consult_duration_min=30` (afecta cupos por día: máximo 16, y utilización) |
+| 6 | Duración de la primera consulta: 20 min en el modelo; el autor indica 30 min. El control post dura 20 min (confirmado). | Parámetro | Corregido: nuevo parámetro `first_consult_duration_min=30` (afecta cupos por día: máximo 16, y utilización) |
 | 6 | Los cupos devueltos se reinsertaban al inicio del conjunto (rompía el orden cronológico). | Defecto menor | Corregido: reinserción ordenada |
 | 5 | Los intentos de contacto fallidos se acumulaban durante toda la vida del paciente (con 30 % de no contacto y reagendamientos, salían ~2,3 pacientes por semana). | Error | Corregido (autor): 3 intentos por cada cita; el contador se reinicia al lograr contacto |
 | 5 | Llamadas del agente: el modelo hace 68 llamadas de contacto por semana y 20 agendamientos (14,8 de 5 min y 5,3 de 15 min, coinciden con el diagrama: 15 y 5); el diagrama indica unas 100 llamadas de 5 min por semana. | Calibración | Aplicado (autor): se agregan 32 llamadas por semana como carga de fondo del agente (`extra_agent_calls_per_week=32`); falta confirmar su origen |
@@ -92,4 +92,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisión, etapa 5 (autor):** los 3 intentos de contacto se cuentan por cada cita, no en total.
 **Decisión, etapa 6 (autor):** si el médico cancela el cupo asignado, el cupo se pierde y el paciente vuelve a la lista de espera.
 **Decisión, etapa 5 (autor):** usar las llamadas por semana del diagrama (100 llamadas de 5 min).
+**Decisiones, etapa 6 (autor):** los cupos que no se logran ocupar se pierden; tras un bloqueo el paciente reagenda desde la siguiente publicación; el control dura 20 min. Sin cambios de código adicionales.
 (las decisiones se registran etapa a etapa con el autor)
