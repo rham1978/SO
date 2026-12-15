@@ -182,7 +182,8 @@ class SimConfig:
     blocked_pct:    float = 0.32
     cnu_pct:        float = 0.00
 
-    aps_reject_p: float = 0.05
+    # AUDITORIA etapa 1: el Excel de lista de espera ya excluye el rechazo APS (decision del autor) -> 0.0
+    aps_reject_p: float = 0.0
 
     lead_short_hours: float = 48.0
 
@@ -353,10 +354,8 @@ def draw_backlog_days_mid(rng) -> float:
     return 7 + 238 * rng.beta(0.747, 0.899)
 
 def draw_daily_arrival_count(rng, cfg) -> int:
-    count = 0
-    while count <= 0:
-        count = int(rng.negative_binomial(cfg.nb_arrivals_n, cfg.nb_arrivals_p))
-    return count
+    # AUDITORIA etapa 1: se permiten dias con cero llegadas (antes se re-sorteaba el cero)
+    return int(rng.negative_binomial(cfg.nb_arrivals_n, cfg.nb_arrivals_p))
 
 def local_adjust_minutes_by_priority(rng, priority: str, cfg) -> float:
     workday_minutes = (cfg.work_end_h - cfg.work_start_h) * 60
@@ -928,7 +927,8 @@ class ClinicModelAdjusted(ClinicModelBase):
             if self.env.now >= self.cfg.sim_time_min:
                 break
             next_day = (day + 1) * 24 * 60
-            count = draw_daily_arrival_count(self.rng, self.cfg)
+            # AUDITORIA etapa 1: los ingresos reales ocurren de lunes a viernes (11 de 714 en fin de semana)
+            count = draw_daily_arrival_count(self.rng, self.cfg) if (day % 7) < 5 else 0
             for _ in range(count):
                 t_arr = day * 24 * 60 + self.rng.random() * (24 * 60)
                 if t_arr < self.cfg.sim_time_min:
