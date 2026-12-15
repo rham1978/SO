@@ -1471,7 +1471,7 @@ class ClinicModelAdjusted(ClinicModelBase):
             tr2['first_done_at'] = float(t_first_end)
 
         # AUDITORIA etapa 7 (autor): tras la primera consulta el 10 % recibe el alta y el 90 % pasa a post primera consulta
-        if self.rng.random() < self.cfg.first_consult_discharge_p:
+        if (patient.pid not in self._special_dx_pids) and self.rng.random() < self.cfg.first_consult_discharge_p:
             self.kpis.post_route_counts['alta'] += 1
             if tr2:
                 tr2['post_route'] = 'alta'

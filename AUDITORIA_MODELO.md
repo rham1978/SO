@@ -78,7 +78,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 8 | Efecto del orden por prioridad y antigüedad en los exámenes: con orden, ATS 238,4 ± 9,0 y 302 circuitos completados; sin orden (llegada), ATS 207,0 ± 6,4 y 343 completados (8 semillas, 20 semanas, plazo de matrona 2 días). Los cupos y las reservas son los mismos; el ATS sube porque se completan primero los pacientes más antiguos y el ATS promedia solo a quienes terminan. | **Hallazgo de métrica** | Declarar; el ATS actual premia atender primero a los nuevos. Complementar con ATS que incluya a los censurados y con la lista de espera final (etapa 12) |
 | 8 | Cuello de botella de exámenes: la ecografía de matrona (25 cupos por semana, 495 creados, 485 usados en 20 semanas; 822 solicitudes). El laboratorio de matrona usa 381 de 495; la ecografía y el laboratorio de UGD no son restrictivos. | Hallazgo | Declarar |
 | 8 | Rendimiento: con la agenda anticipada una corrida de 20 semanas tarda ~0,8 s; antes ~65 s (sin reintentos cada 10 min). | Mejora | Cómputo de la optimización baja en dos órdenes de magnitud |
-| 7 | Alta directa tras la primera consulta: el modelo mandaba a todos a post primera consulta. | Omisión | Corregido (autor): 10 % recibe el alta y 90 % pasa a post primera consulta (`first_consult_discharge_p=0.10`; se aplica a todos los pacientes, incluidos los de diagnóstico especial). Medido: 8,7 % en 6 semillas. |
+| 7 | Alta directa tras la primera consulta: el modelo mandaba a todos a post primera consulta. | Omisión | Corregido (autor): 10 % recibe el alta y 90 % pasa a post primera consulta (`first_consult_discharge_p=0.10`; no se aplica a los pacientes de diagnóstico especial, confirmado por el autor). |
 
 ## Pruebas transversales planeadas
 
