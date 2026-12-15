@@ -210,7 +210,7 @@ class SimConfig:
     use_fixed_weekly_capacity: bool = False
 
     blocked_pct:    float = 0.32
-    cnu_pct:        float = 0.00
+    cnu_pct:        float = 0.07   # AUDITORIA etapa 6: diagrama del servicio (CNU 7 %)
 
     # AUDITORIA etapa 1: el Excel de lista de espera ya excluye el rechazo APS (decision del autor) -> 0.0
     aps_reject_p: float = 0.0
@@ -262,6 +262,10 @@ class SimConfig:
 
     # 1ra consulta
     consult_duration_min:    float = 20.0
+    # AUDITORIA etapa 6 (autor): la primera consulta dura 30 min (el control post sigue en consult_duration_min)
+    first_consult_duration_min: float = 30.0
+    # AUDITORIA etapa 6 (diagrama del servicio): cancela 'a la hora' una cita agendada con <48 h -> vuelve a la lista de espera
+    short_cancel_p: float = 0.33
     gamma_shape:             float = 8.37
     gamma_scale:             float = 1.77
     day_share: dict = field(default_factory=lambda: {
@@ -1269,6 +1273,14 @@ class ClinicModelAdjusted(ClinicModelBase):
             if chosen_idx >= len(self.slot_times) or self.slot_times[chosen_idx] != slot_t:
                 continue
 
+            # AUDITORIA etapa 6 (diagrama del servicio): cita con <48 h -> 33 % cancela 'a la hora'
+            # y el paciente vuelve a la lista de espera (puede reagendar desde la siguiente publicacion)
+            if (not is_long) and self.rng.random() < self.cfg.short_cancel_p:
+                self.requeue_not_before[patient.pid] = self.next_publish_after_first(self.env.now)
+                self.kpis.short_cancel = getattr(self.kpis, 'short_cancel', 0) + 1
+                self._set_patient_state(patient.pid, 'waiting_first_booking')
+                continue
+
             del self.slot_times[chosen_idx]
             self.remove_patient_first(patient)
             self.week_caps_used[wk]['long' if is_long else 'short'] += 1
@@ -1285,6 +1297,14 @@ class ClinicModelAdjusted(ClinicModelBase):
             if lead_hours >= self.cfg.lead_short_hours:
                 self.env.process(self.confirmation_lead_first(booking))
 
+    def _return_first_slot(self, t):
+        # devuelve un cupo al pool de primera consulta manteniendo el orden cronologico
+        import bisect
+        lst = list(self.slot_times)
+        bisect.insort(lst, t)
+        self.slot_times.clear()
+        self.slot_times.extend(lst)
+
     def confirmation_lead_first(self, booking: Booking):
         t_confirm = booking.slot_time - self.cfg.lead_short_hours * 60
         if self.env.now < t_confirm:
@@ -1292,17 +1312,9 @@ class ClinicModelAdjusted(ClinicModelBase):
         if booking.result is not None:
             return
 
+        # AUDITORIA etapa 6 (diagrama del servicio): el 22 % que no confirma NO sale del sistema:
+        # libera el cupo y vuelve a agendarse (con <48 h de anticipacion)
         if self.rng.random() < self.cfg.confirm_decision_cancel_p:
-            booking.result = 'cancel'
-            if self.env.now < booking.slot_time:
-                self.slot_times.appendleft(booking.slot_time)
-            self.kpis.canceled += 1
-            self._set_patient_state(booking.patient.pid, 'first_canceled')
-            tts = self.env.now - booking.patient.enqueued_at
-            self._record_first_closure(booking.patient, tts, reason='canceled', attended=False)
-            return
-
-        if self.rng.random() > self.cfg.confirm_ok_p:
             p = booking.patient
             self.requeue_not_before[p.pid] = self.env.now
             self.ready_for_booking_at[p.pid] = self.env.now
@@ -1310,8 +1322,9 @@ class ClinicModelAdjusted(ClinicModelBase):
             elif p.priority == Priority.MID:  self.wait_mid.append(p)
             else:                             self.wait_low.append(p)
             if self.env.now < booking.slot_time:
-                self.slot_times.appendleft(booking.slot_time)
+                self._return_first_slot(booking.slot_time)
             booking.result = 'rebook'
+            self.kpis.not_confirmed = getattr(self.kpis, 'not_confirmed', 0) + 1
             self._set_patient_state(p.pid, 'waiting_first_booking')
 
     def appointment_event_first(self, booking: Booking):
@@ -1323,19 +1336,11 @@ class ClinicModelAdjusted(ClinicModelBase):
             self._set_patient_state(booking.patient.pid, 'first_unused_slot')
             return
 
+        # AUDITORIA etapa 6 (diagrama): bloqueo 32 % y CNU 7 % del total de citas (un solo sorteo)
         r_slot = self.rng.random()
-        if r_slot < self.cfg.cnu_pct:
-            self.kpis.cnu_count += 1
-            p = booking.patient
-            self.requeue_not_before[p.pid] = self.next_publish_after_first(self.env.now)
-            self.ready_for_booking_at[p.pid] = self.env.now
-            if p.priority == Priority.HIGH:   self.wait_high.append(p)
-            elif p.priority == Priority.MID:  self.wait_mid.append(p)
-            else:                             self.wait_low.append(p)
-            self._set_patient_state(p.pid, 'waiting_first_booking')
-            return
-
-        if self.rng.random() < self.cfg.blocked_pct:
+        if r_slot < self.cfg.blocked_pct + self.cfg.cnu_pct:
+            if r_slot >= self.cfg.blocked_pct:
+                self.kpis.cnu_count += 1
             p = booking.patient
             self.requeue_not_before[p.pid] = self.next_publish_after_first(self.env.now)
             self.ready_for_booking_at[p.pid] = self.env.now
@@ -1351,7 +1356,7 @@ class ClinicModelAdjusted(ClinicModelBase):
 
         day = int(self.env.now // (24 * 60))
         end_of_day = day * 24 * 60 + self.cfg.work_end_h * 60
-        if end_of_day - self.env.now < self.cfg.consult_duration_min - 1e-9:
+        if end_of_day - self.env.now < self.cfg.first_consult_duration_min - 1e-9:
             p = booking.patient
             self.requeue_not_before[p.pid] = self.next_publish_after_first(self.env.now)
             self.ready_for_booking_at[p.pid] = self.env.now
@@ -1364,13 +1369,13 @@ class ClinicModelAdjusted(ClinicModelBase):
         self._set_patient_state(booking.patient.pid, 'in_first_consult')
         self._mark_active_non_surgery(booking.patient.pid, True)
         try:
-            yield self.env.timeout(self.cfg.consult_duration_min)
+            yield self.env.timeout(self.cfg.first_consult_duration_min)
         finally:
             self._mark_active_non_surgery(booking.patient.pid, False)
 
         self.kpis.attended += 1
         self.kpis.attended_by_pri[pri] += 1
-        self.kpis.specialist_minutes_used += self.cfg.consult_duration_min
+        self.kpis.specialist_minutes_used += self.cfg.first_consult_duration_min
         total_time = self.env.now - booking.patient.enqueued_at
         self._record_first_closure(booking.patient, total_time,
                                    reason='attended', attended=True)
@@ -2107,21 +2112,21 @@ class ClinicModelAdjusted(ClinicModelBase):
                 day_begin = week_start + d * 24 * 60
                 start = day_begin + self.cfg.work_start_h * 60
                 end   = day_begin + self.cfg.work_end_h   * 60
-                max_slots = int((end - start) // self.cfg.consult_duration_min)
+                max_slots = int((end - start) // self.cfg.first_consult_duration_min)
                 n = min(cap_d, max_slots)
                 if n <= 0:
                     continue
-                step = (end - start - self.cfg.consult_duration_min) / (n - 1) if n > 1 else 0
+                step = (end - start - self.cfg.first_consult_duration_min) / (n - 1) if n > 1 else 0
                 for j in range(n):
                     s = int(start + j * step)
-                    if s + self.cfg.consult_duration_min <= end and s < self.cfg.sim_time_min:
+                    if s + self.cfg.first_consult_duration_min <= end and s < self.cfg.sim_time_min:
                         self.slot_times.append(s)
 
             new_slots_this_week = sum(
                 1 for s in self.slot_times
                 if week_start <= s < week_start + 7 * 24 * 60
             )
-            self.kpis.slot_minutes_published += new_slots_this_week * self.cfg.consult_duration_min
+            self.kpis.slot_minutes_published += new_slots_this_week * self.cfg.first_consult_duration_min
             self.week_caps_used[week] = {"long": 0, "short": 0}
             week += 1
 
