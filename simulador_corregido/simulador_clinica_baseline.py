@@ -313,7 +313,7 @@ class SimConfig:
     control_assign_matrona_p:  float = 0.70
     control_labs_p:            float = 0.67
     empty_control_p_ugd:       float = 0.3
-    max_control_rebooks:       int   = 5
+    max_control_rebooks:       int   = 3   # AUDITORIA etapa 9 (autor): 3 intentos; luego sale del sistema
     max_empty_control_repeats: int   = 2
 
     # Ecografías y labs
