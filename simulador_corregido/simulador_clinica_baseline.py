@@ -2040,24 +2040,15 @@ class ClinicModelAdjusted(ClinicModelBase):
                     yield self.env.timeout(self.cfg.consult_duration_min)
                 finally:
                     self._mark_active_non_surgery(need.patient.pid, False)
-                us_t = yield self.env.process(self._book_from_pool(
-                    self.ugd_us_slots, self.ugd_us_lock,
-                    not_before=self.env.now, waitslot_key='ugd_us_lead',
-                    pid=need.patient.pid))
-                if us_t is None:
+                # AUDITORIA etapa 7 (autor): en la consulta vacia falta el laboratorio; se rebookea solo el laboratorio
+                lab_t = yield self.env.process(self._book_from_pool(
+                    self.ugd_lab_slots, self.ugd_lab_lock,
+                    not_before=self.env.now + self.cfg.ugd_lab_lead_days * 24 * 60,
+                    waitslot_key='ugd_lab_lead', pid=need.patient.pid))
+                if lab_t is None:
                     self._resolve_done_event(need, 'dropped')
                     return
-                ready = us_t + self.cfg.ugd_us_duration_min
-                # AUDITORIA etapa 7: la consulta vacia tambien debe rebookear el laboratorio faltante
-                if need.requires_labs:
-                    lab_t = yield self.env.process(self._book_from_pool(
-                        self.ugd_lab_slots, self.ugd_lab_lock,
-                        not_before=self.env.now + self.cfg.ugd_lab_lead_days * 24 * 60,
-                        waitslot_key='ugd_lab_lead', pid=need.patient.pid))
-                    if lab_t is None:
-                        self._resolve_done_event(need, 'dropped')
-                        return
-                    ready = max(ready, lab_t + self.cfg.ugd_lab_duration_min)
+                ready = lab_t + self.cfg.ugd_lab_duration_min
                 if need.rebooks_left > 0:
                     new_need = PostNeed(
                         nid=next(self._post_need_id), patient=need.patient,

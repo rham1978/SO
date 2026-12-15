@@ -71,7 +71,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 5 | Llamadas del agente: el modelo hace 68 llamadas de contacto por semana y 20 agendamientos (14,8 de 5 min y 5,3 de 15 min, coinciden con el diagrama: 15 y 5); el diagrama indica unas 100 llamadas de 5 min por semana. | Calibración | Aplicado (autor): se agregan 32 llamadas por semana como carga de fondo del agente (`extra_agent_calls_per_week=32`); falta confirmar su origen |
 | 7 | Los pacientes de diagnóstico especial (20 %) iban directo a la ruta quirúrgica sin pasar por la pre-quirúrgica. | Error | Corregido (autor): pre-quirúrgica y luego quirúrgica (`route_preq`) |
 | 7 | Porcentajes de ruta (67 % control, 5 % pre-quirúrgica, 28 % cirugía) y 67 % de control con laboratorio: datos del hospital. 70 % de los exámenes de control los agenda la matrona y 30 % UGD. | Dato | Cerrado |
-| 7 | Consulta vacía (paciente llega al control sin exámenes, solo en la ruta UGD): existe (`empty_control_p_ugd`, 30 %, variable de decisión); gasta 20 min del especialista y rebookeaba solo ecografía. | Omisión | Corregido: ahora rebookea también el laboratorio |
+| 7 | Consulta vacía (paciente llega al control sin exámenes, solo en la ruta UGD): existe (`empty_control_p_ugd`, 30 %, variable de decisión); gasta 20 min del especialista y rebookeaba solo ecografía. | Omisión | Corregido (autor): lo que falta es el laboratorio; la consulta vacía rebookea solo el laboratorio. En la ruta matrona no ocurre. |
 
 ## Pruebas transversales planeadas
 
@@ -96,5 +96,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisión, etapa 6 (autor):** si el médico cancela el cupo asignado, el cupo se pierde y el paciente vuelve a la lista de espera.
 **Decisión, etapa 5 (autor):** usar las llamadas por semana del diagrama (100 llamadas de 5 min).
 **Decisiones, etapa 6 (autor):** los cupos que no se logran ocupar se pierden; tras un bloqueo el paciente reagenda desde la siguiente publicación; el control dura 20 min. Sin cambios de código adicionales.
-**Decisiones, etapa 7 (autor):** porcentajes de ruta del hospital; diagnóstico especial pasa por pre-quirúrgica y luego quirúrgica; 67 % de control con laboratorio; 70 % matrona / 30 % UGD; la consulta vacía ya existe y se corrige para reagendar laboratorio.
+**Decisiones, etapa 7 (autor):** porcentajes de ruta del hospital; diagnóstico especial pasa por pre-quirúrgica y luego quirúrgica; 67 % de control con laboratorio; 70 % matrona / 30 % UGD; la consulta vacía ya existe, falta el laboratorio (se reagenda solo el laboratorio) y no ocurre en la ruta matrona.
 (las decisiones se registran etapa a etapa con el autor)
