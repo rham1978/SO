@@ -2265,8 +2265,7 @@ class ClinicModelAdjusted(ClinicModelBase):
                 day_begin = week_start + d * 24 * 60
                 start = day_begin + self.cfg.work_start_h * 60
                 end   = day_begin + self.cfg.work_end_h   * 60
-                max_slots = int((end - start) // self.cfg.ugd_us_duration_min)
-                n = min(n, max_slots)
+                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
                 if n <= 0:
                     continue
                 step = (end - start - self.cfg.ugd_us_duration_min) / (n - 1) if n > 1 else 0
@@ -2298,8 +2297,7 @@ class ClinicModelAdjusted(ClinicModelBase):
                 day_begin = week_start + d * 24 * 60
                 start = day_begin + self.cfg.work_start_h * 60
                 end   = day_begin + self.cfg.work_end_h   * 60
-                max_slots = int((end - start) // self.cfg.ugd_lab_duration_min)
-                n = min(n, max_slots)
+                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
                 if n <= 0:
                     continue
                 step = (end - start - self.cfg.ugd_lab_duration_min) / (n - 1) if n > 1 else 0
@@ -2333,8 +2331,7 @@ class ClinicModelAdjusted(ClinicModelBase):
                 day_begin = week_start + d * 24 * 60
                 start = day_begin + self.cfg.work_start_h * 60
                 end   = day_begin + self.cfg.work_end_h   * 60
-                max_slots = int((end - start) // self.cfg.mat_us_duration_min)
-                n = min(n, max_slots)
+                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
                 if n <= 0:
                     continue
                 step = (end - start - self.cfg.mat_us_duration_min) / (n - 1) if n > 1 else 0
@@ -2355,8 +2352,7 @@ class ClinicModelAdjusted(ClinicModelBase):
                 day_begin = week_start + d * 24 * 60
                 start = day_begin + self.cfg.work_start_h * 60
                 end   = day_begin + self.cfg.work_end_h   * 60
-                max_slots = int((end - start) // self.cfg.mat_lab_duration_min)
-                n = min(n, max_slots)
+                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
                 if n <= 0:
                     continue
                 step = (end - start - self.cfg.mat_lab_duration_min) / (n - 1) if n > 1 else 0

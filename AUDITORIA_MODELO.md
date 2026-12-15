@@ -32,7 +32,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 2 | La lista inicial suma 388 pacientes (2+138+248); el texto del caso dice 318. | Dato | Cerrado: el autor usa 388 (2 baja, 138 media, 248 alta); el 318 del texto del paper debe corregirse |
 | 3 | Exámenes previos a la primera consulta: 20 % en el código (`special_dx_share`); el autor indicó 30 %. | Parámetro | Cerrado: el autor usa 20 % (valor del código) |
 | 8 | `ugd_lab_slots` se genera cada semana pero ningún proceso lo consume; `cupos_laboratorio_ugd` no tiene efecto. | Error | Corregido en `simulador_corregido/` (por validar) |
-| 8 | Cada tipo de examen dura 60 min y la jornada es de 8 h: el máximo es 40 cupos por semana. Los rangos de 20–100 (laboratorio) y 10–50 (ecografía) superan ese tope. | Diseño | Definir rango efectivo |
+| 8 | Cada tipo de examen dura 60 min y la jornada es de 8 h: el máximo es 40 cupos por semana. Los rangos de 20–100 (laboratorio) y 10–50 (ecografía) superan ese tope. | Error | Corregido: los cupos de examen ya no tienen tope de 8 por día (hay capacidad en paralelo). Con el tope, los 54 laboratorios UGD del servicio quedaban en 40. Ahora se generan 54 por semana, y los rangos 20–100 (laboratorio) y 10–50 (ecografía) son efectivos. |
 | 8 | Los cupos de examen existen solo para la semana en curso; si no hay, el paciente espera hasta el lunes y reintenta cada 10 min (cola por lotes, sin prioridad). Esto además hace lento el simulador. | Diseño | Confirmar con el servicio |
 | 9 | En la ruta de control con UGD, los controles vacíos se repiten solo reservando ecografía, no laboratorio. | Posible omisión | Revisar |
 | 11 | Cirugía: 20 por semana, espera CRS de 60–90 días y control a 30 días son parámetros fijos, fuera de las variables de decisión. | Alcance | Declarar |
@@ -73,6 +73,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 7 | Porcentajes de ruta (67 % control, 5 % pre-quirúrgica, 28 % cirugía) y 67 % de control con laboratorio: datos del hospital. 70 % de los exámenes de control los agenda la matrona y 30 % UGD. | Dato | Cerrado |
 | 7 | Consulta vacía (paciente llega al control sin exámenes, solo en la ruta UGD): existe (`empty_control_p_ugd`, 30 %, variable de decisión); gasta 20 min del especialista y rebookeaba solo ecografía. | Omisión | Corregido (autor): para dar el control el paciente debe llegar con laboratorio (67 %) y ecografía (100 %); si falta alguno, consulta vacía y se vuelven a reservar los exámenes requeridos. Aplica a todo control UGD (antes solo a los que requerían laboratorio). En la ruta matrona no ocurre. |
 | 9 | Consultas vacías observadas: 5 en 16 semanas con 309 controles atendidos; la fracción esperada (UGD con laboratorio ×30 %) sugiere más, pero los controles atendidos incluyen seguimientos mensuales que no pueden ser vacíos. | Por verificar | Contar por tipo de control en la etapa 9 |
+| 8 | Cupos reales del incumbente (autor): ecografía UGD 25 por semana, laboratorio UGD 54 por semana, 1 hora cada uno. Coinciden con los valores del modelo. | Dato | Cerrado para UGD; falta confirmar matrona (modelo: 25 y 25) |
 
 ## Pruebas transversales planeadas
 
@@ -98,4 +99,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisión, etapa 5 (autor):** usar las llamadas por semana del diagrama (100 llamadas de 5 min).
 **Decisiones, etapa 6 (autor):** los cupos que no se logran ocupar se pierden; tras un bloqueo el paciente reagenda desde la siguiente publicación; el control dura 20 min. Sin cambios de código adicionales.
 **Decisiones, etapa 7 (autor):** porcentajes de ruta del hospital; diagnóstico especial pasa por pre-quirúrgica y luego quirúrgica; 67 % de control con laboratorio; 70 % matrona / 30 % UGD; la consulta vacía aplica a todo control UGD (el control exige ecografía 100 % y laboratorio 67 %) y no ocurre en la ruta matrona.
+**Decisiones, etapa 8 (autor):** UGD: 25 cupos de ecografía y 54 de laboratorio por semana, 1 hora cada uno; se elimina el tope de 8 cupos por día en los exámenes.
 (las decisiones se registran etapa a etapa con el autor)
