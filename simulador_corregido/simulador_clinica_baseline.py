@@ -324,7 +324,13 @@ class SimConfig:
 
     mat_us_per_week:    int   = 25
     mat_us_duration_min: float = 60.0
-    mat_us_lead_days:   int   = 2
+    # AUDITORIA etapa 8 (autor): la ecografia de matrona tiene un plazo minimo de 2 semanas (14 dias)
+    mat_us_lead_days:   int   = 14
+    # AUDITORIA etapa 8 (autor): los examenes se pueden agendar con antelacion, respetando prioridad y antiguedad.
+    # True: cupos publicados con 'exam_publish_horizon_weeks' semanas de antelacion y cola por prioridad/antiguedad.
+    # False: comportamiento original (solo la semana en curso, reintento cada 10 min).
+    exam_advance_booking: bool = True
+    exam_publish_horizon_weeks: int = 4
     mat_lab_per_week:   int   = 25
     mat_lab_duration_min: float = 60.0
     mat_lab_lead_days:  int   = 2
@@ -608,6 +614,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         self.daily_transition_errors = []
         self.validation_checks = {}
         self.patient_trace = {}
+        self._pat_by_pid = {}
         # Flag de routing separado del trace: siempre se necesita, independiente de benchmark_mode
         self._special_dx_pids: set = set()
 
@@ -708,6 +715,7 @@ class ClinicModelAdjusted(ClinicModelBase):
             self.active_non_surgery.discard(pid)
 
     def _register_patient(self, p: Patient):
+        self._pat_by_pid[p.pid] = p
         if self.cfg.benchmark_mode:
             return
         if p.pid not in self.patient_trace:
@@ -830,12 +838,36 @@ class ClinicModelAdjusted(ClinicModelBase):
         minutes = float(self.rng.uniform(lo, hi))
         yield from self._matrona_fixed(minutes, pid=pid)
 
+    def _exam_order_offset(self, pid):
+        # orden de atencion: prioridad (alta, media, baja) y, dentro de cada una, mayor antiguedad primero.
+        # devuelve un desfase en minutos (0.5 a 30.5) para que quien tiene mayor prioridad/antiguedad actue primero
+        p = self._pat_by_pid.get(pid)
+        if p is None:
+            return 15.0
+        cls = 0 if p.priority == Priority.HIGH else (1 if p.priority == Priority.MID else 2)
+        age_days = max(0.0, (self.env.now - p.enqueued_at) / 1440.0)
+        return 0.5 + cls * 10.0 + 9.0 * (1.0 - min(age_days, 700.0) / 700.0)
+
+    def _exam_retry_delay(self, pid):
+        # espera hasta la proxima publicacion semanal (lunes 08:00) mas el desfase por prioridad/antiguedad
+        import math
+        off = self._exam_order_offset(pid)
+        base = self.cfg.work_start_h * 60
+        k = max(0, math.ceil((self.env.now - base - off) / 10080.0 + 1e-12))
+        wake = k * 10080 + base + off
+        if wake <= self.env.now:
+            wake += 10080
+        return wake - self.env.now
+
     def _book_from_pool(self, pool, lock_res, not_before, waitslot_key, pid=None):
         import bisect
         t_request = self.env.now
         retries = 0
         max_retries = max(1, int(self.cfg.sim_time_min // 10))
         _is_list = isinstance(pool, list)
+        if self.cfg.exam_advance_booking and self.env.now == 0.0:
+            # solicitudes simultaneas del instante inicial: se ordenan por prioridad y antiguedad
+            yield self.env.timeout(self._exam_order_offset(pid))
         while True:
             if self.env.now >= self.cfg.sim_time_min or retries > max_retries:
                 log.warning("Pool agotado pid=%s key=%s t=%.0f", pid, waitslot_key, self.env.now)
@@ -868,7 +900,10 @@ class ClinicModelAdjusted(ClinicModelBase):
                     self._trace_add_waitslot(pid, waitslot_key, slot_t - t_request)
                     return slot_t
             retries += 1
-            yield self.env.timeout(10)  # reintentar cada 10min
+            if self.cfg.exam_advance_booking:
+                yield self.env.timeout(self._exam_retry_delay(pid))   # siguiente publicacion semanal, en orden de prioridad/antiguedad
+            else:
+                yield self.env.timeout(10)  # reintentar cada 10min
 
     def _endo_p(self, priority: str) -> float:
         if not self.cfg.endo_p_by_priority:
@@ -2242,8 +2277,41 @@ class ClinicModelAdjusted(ClinicModelBase):
                 new_post_slots_this_week * self.cfg.consult_duration_min)
             week += 1
 
-    def weekly_ugd_us_slots_loop(self):
-        week = 0
+    def _gen_exam_week(self, pool, week, per_week, dur):
+        week_start = week * 7 * 24 * 60
+        if week_start >= self.cfg.sim_time_min:
+            return
+        per_week = int(per_week)
+        per_day = [per_week // 5] * 5
+        for i in range(per_week % 5):
+            per_day[i] += 1
+        for d in range(5):
+            if (week * 7 + d) in CLOSED_DAYS:
+                continue   # feriado: se pierde la capacidad de ese dia
+            n = per_day[d]
+            if n <= 0:
+                continue
+            day_begin = week_start + d * 24 * 60
+            start = day_begin + self.cfg.work_start_h * 60
+            end   = day_begin + self.cfg.work_end_h   * 60
+            # AUDITORIA etapa 8: sin tope de 8 cupos por dia (capacidad en paralelo)
+            step = (end - start - dur) / (n - 1) if n > 1 else 0
+            for j in range(n):
+                s_ = int(start + j * step)
+                if s_ + dur <= end and s_ < self.cfg.sim_time_min:
+                    pool.append(s_)
+
+    def _exam_slots_driver(self, specs):
+        # specs: lista de (pool, cupos_por_semana, duracion_min)
+        H = max(0, int(self.cfg.exam_publish_horizon_weeks)) if self.cfg.exam_advance_booking else 0
+        if H > 0:
+            # publicacion rodante: las semanas 0..H existen desde el inicio y cada lunes se agrega la semana w+H
+            for w in range(H + 1):
+                for pool, per_week, dur in specs:
+                    self._gen_exam_week(pool, w, per_week, dur)
+            week = 1
+        else:
+            week = 0
         while True:
             week_start = week * 7 * 24 * 60
             if week_start >= self.cfg.sim_time_min:
@@ -2251,116 +2319,23 @@ class ClinicModelAdjusted(ClinicModelBase):
             t_gen = week_start + self.cfg.work_start_h * 60
             if self.env.now < t_gen:
                 yield self.env.timeout(t_gen - self.env.now)
-            self.ugd_us_slots.clear()
-            ugd_us_eff = int(round(self.cfg.ugd_us_per_week * (1.0 + self.cfg.ugd_us_extra_pct)))
-            per_day = [ugd_us_eff // 5] * 5
-            for i in range(ugd_us_eff % 5):
-                per_day[i] += 1
-            for d in range(5):
-                if (week * 7 + d) in CLOSED_DAYS:
-                    continue   # feriado: se pierde la capacidad de ese dia
-                n = per_day[d]
-                if n <= 0:
-                    continue
-                day_begin = week_start + d * 24 * 60
-                start = day_begin + self.cfg.work_start_h * 60
-                end   = day_begin + self.cfg.work_end_h   * 60
-                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
-                if n <= 0:
-                    continue
-                step = (end - start - self.cfg.ugd_us_duration_min) / (n - 1) if n > 1 else 0
-                for j in range(n):
-                    s = int(start + j * step)
-                    if s + self.cfg.ugd_us_duration_min <= end and s < self.cfg.sim_time_min:
-                        self.ugd_us_slots.append(s)
+            for pool, per_week, dur in specs:
+                if H == 0:
+                    pool.clear()
+                self._gen_exam_week(pool, week + H, per_week, dur)
             week += 1
+
+    def weekly_ugd_us_slots_loop(self):
+        eff = int(round(self.cfg.ugd_us_per_week * (1.0 + self.cfg.ugd_us_extra_pct)))
+        yield from self._exam_slots_driver([(self.ugd_us_slots, eff, self.cfg.ugd_us_duration_min)])
 
     def weekly_ugd_lab_slots_loop(self):
-        week = 0
-        while True:
-            week_start = week * 7 * 24 * 60
-            if week_start >= self.cfg.sim_time_min:
-                break
-            t_gen = week_start + self.cfg.work_start_h * 60
-            if self.env.now < t_gen:
-                yield self.env.timeout(t_gen - self.env.now)
-            self.ugd_lab_slots.clear()
-            per_day = [self.cfg.ugd_lab_per_week // 5] * 5
-            for i in range(self.cfg.ugd_lab_per_week % 5):
-                per_day[i] += 1
-            for d in range(5):
-                if (week * 7 + d) in CLOSED_DAYS:
-                    continue   # feriado: se pierde la capacidad de ese dia
-                n = per_day[d]
-                if n <= 0:
-                    continue
-                day_begin = week_start + d * 24 * 60
-                start = day_begin + self.cfg.work_start_h * 60
-                end   = day_begin + self.cfg.work_end_h   * 60
-                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
-                if n <= 0:
-                    continue
-                step = (end - start - self.cfg.ugd_lab_duration_min) / (n - 1) if n > 1 else 0
-                for j in range(n):
-                    s = int(start + j * step)
-                    if s + self.cfg.ugd_lab_duration_min <= end and s < self.cfg.sim_time_min:
-                        self.ugd_lab_slots.append(s)
-            week += 1
+        yield from self._exam_slots_driver([(self.ugd_lab_slots, self.cfg.ugd_lab_per_week, self.cfg.ugd_lab_duration_min)])
 
     def weekly_mat_exam_slots_loop(self):
-        week = 0
-        while True:
-            week_start = week * 7 * 24 * 60
-            if week_start >= self.cfg.sim_time_min:
-                break
-            t_gen = week_start + self.cfg.work_start_h * 60
-            if self.env.now < t_gen:
-                yield self.env.timeout(t_gen - self.env.now)
-            self.mat_us_slots.clear()
-            self.mat_lab_slots.clear()
-
-            per_day_us = [self.cfg.mat_us_per_week // 5] * 5
-            for i in range(self.cfg.mat_us_per_week % 5):
-                per_day_us[i] += 1
-            for d in range(5):
-                if (week * 7 + d) in CLOSED_DAYS:
-                    continue   # feriado: se pierde la capacidad de ese dia
-                n = per_day_us[d]
-                if n <= 0:
-                    continue
-                day_begin = week_start + d * 24 * 60
-                start = day_begin + self.cfg.work_start_h * 60
-                end   = day_begin + self.cfg.work_end_h   * 60
-                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
-                if n <= 0:
-                    continue
-                step = (end - start - self.cfg.mat_us_duration_min) / (n - 1) if n > 1 else 0
-                for j in range(n):
-                    s = int(start + j * step)
-                    if s + self.cfg.mat_us_duration_min <= end and s < self.cfg.sim_time_min:
-                        self.mat_us_slots.append(s)
-
-            per_day_lab = [self.cfg.mat_lab_per_week // 5] * 5
-            for i in range(self.cfg.mat_lab_per_week % 5):
-                per_day_lab[i] += 1
-            for d in range(5):
-                if (week * 7 + d) in CLOSED_DAYS:
-                    continue   # feriado: se pierde la capacidad de ese dia
-                n = per_day_lab[d]
-                if n <= 0:
-                    continue
-                day_begin = week_start + d * 24 * 60
-                start = day_begin + self.cfg.work_start_h * 60
-                end   = day_begin + self.cfg.work_end_h   * 60
-                # AUDITORIA etapa 8: sin tope de 8 cupos por dia (el servicio tiene capacidad en paralelo: p.ej. 54 laboratorios/semana)
-                if n <= 0:
-                    continue
-                step = (end - start - self.cfg.mat_lab_duration_min) / (n - 1) if n > 1 else 0
-                for j in range(n):
-                    s = int(start + j * step)
-                    if s + self.cfg.mat_lab_duration_min <= end and s < self.cfg.sim_time_min:
-                        self.mat_lab_slots.append(s)
-            week += 1
+        yield from self._exam_slots_driver([
+            (self.mat_us_slots,  self.cfg.mat_us_per_week,  self.cfg.mat_us_duration_min),
+            (self.mat_lab_slots, self.cfg.mat_lab_per_week, self.cfg.mat_lab_duration_min)])
 
     def weekly_surgery_tokens_loop(self):
         week = 0
