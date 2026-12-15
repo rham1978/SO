@@ -11,7 +11,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | # | Etapa | Código principal | Estado |
 |---|---|---|---|
 | 0 | Reloj, calendario, semillas, modo benchmark | `SimConfig`, `CAL_UGD`, `run_once` | ◐ |
-| 1 | Llegadas, rechazo APS, prioridad, endometriosis | `daily_arrivals`, `arrival_at` | ☐ |
+| 1 | Llegadas, rechazo APS, prioridad, endometriosis | `daily_arrivals`, `arrival_at` | ◐ |
 | 2 | Lista inicial sembrada (primera consulta y post-consulta) | `_seed_backlog`, `_seed_post_backlog` | ◐ |
 | 3 | Reconversión, revisión de matrona, ajuste local, ruta de exámenes previos (20 %) | `reconversion_pipeline`, `special_prefirst_route` | ◐ |
 | 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ☐ |
@@ -44,6 +44,12 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 0 | Matrona trabaja 08–15 (7 h) y UGD 08–16 (8 h); la utilización de matrona usa 7 h. | Dato | Confirmar horarios |
 | 0 | Un solo generador aleatorio por réplica: al cambiar la configuración cambian todos los sorteos posteriores; no hay números aleatorios comunes entre configuraciones. | Diseño | Declarar; comparar con réplicas independientes |
 | 0 | La agenda se publica 5 días hábiles antes: en la práctica, el lunes a las 16:00 de la semana previa (una semana antes). | Parámetro | Confirmar con el servicio |
+| 1 | **Llegadas en fines de semana.** Los datos reales (CMI, consulta nueva, ene–sep 2025: 714 ingresos) casi no tienen ingresos sábado/domingo (11 de 714). El modelo sortea llegadas los 7 días con parámetros ajustados por día hábil (real 3,62 por día hábil; modelo 3,57). Resultado: 25 pacientes/semana en el modelo contra 18,3 reales (+37 %). | Error probable | Sortear solo lunes a viernes (por confirmar con el autor) |
+| 1 | Prioridad de las llegadas: datos 74 % alta / 25 % media / 0,3 % baja; modelo 65 % / 35 % / 0,005 %. | Parámetro | Actualizar |
+| 1 | Los ingresos reales se concentran en lunes y martes (4,6 y 4,3 por día) frente a 2,9–3,2 el resto de la semana. El modelo usa la misma tasa todos los días. | Diseño | Evaluar (efecto pequeño) |
+| 2 | Lista al 30-sep-2025 (consulta nueva, CMI): 394 pacientes (379 esperando hora, 10 agendados, 5 egresados después del corte); prioridad 253 alta / 139 media / 2 baja. El modelo siembra 388 (248/138/2): coincide, y no se encontró el 318 del texto. | Dato | Usar 394 o dejar 388 declarado; corregir el texto |
+| 2 | Días en lista al corte (real, alta): media 109, mediana 105, máx 264; (real, media): 107, 106, 236. Modelo: 119/111/281 y 115/110/245. | Parámetro | Recalibrar la Beta |
+| 12 | Referencia real: 291 atenciones realizadas en 39 semanas (7,7 por semana; 10–16 por semana en los últimos meses); espera real hasta atención (solo atendidos, con censura): media 63, mediana 42 días. | Dato de validación | Comparar con el modelo |
 
 ## Pruebas transversales planeadas
 
@@ -55,4 +61,5 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 ## Registro de decisiones
 
 Etapa 0, pruebas hechas (4 semanas, semilla 3): t=0 es lunes 00:00 y el primer minuto hábil es el lunes 08:00; sábado y domingo no son hábiles; el lunes 16:00 ya no es hábil; jornada UGD 2.400 min/semana (40 h), matrona 2.100 (35 h); el horizonte es semanas×7×24×60 min; dos ejecuciones con la misma semilla dan resultados idénticos. No se usa el módulo `random` más allá de sembrarlo.
+Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas de todas las especialidades; 2.308 de Ginecología Mín. Invasiva, de las cuales 714 son consulta nueva). Solo se guardan agregados; el archivo contiene nombres y RUT y no se sube al repositorio. El archivo parece incluir solo ingresos de 2025 (máximo 264 días en lista).
 (las decisiones se registran etapa a etapa con el autor)
