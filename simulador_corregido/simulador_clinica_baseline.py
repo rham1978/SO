@@ -247,7 +247,8 @@ class SimConfig:
 
     # Agente
     agent_capacity:          int   = 1
-    not_contactable_p: float = 0.15
+    # AUDITORIA etapa 5 (autor): el incumbente logra contactar al 70 % (no contactable 30 %); con mas dias de publicacion sube a 85 %
+    not_contactable_p: float = 0.30
     agent_limit_to_weekdays: bool  = True
     contact_attempt_min:     float = 5.0
     max_contact_attempts:    int   = 3
