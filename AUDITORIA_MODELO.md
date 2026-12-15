@@ -136,3 +136,8 @@ Medición 52 sem: t primera consulta iniciales ≈ 290–302 d, nuevos ≈ 145�
 
 ## Hallazgo (Etapa 12): dinámica de listas
 Primera consulta: entrada 18/sem vs atención ~8/sem → la lista crece (388 → 650–725); coincide con la realidad según el usuario. Control: el modelo VACÍA la lista (700 → 230–280 en 52 sem) pero el usuario indica que en la realidad se acumula. Datos reales sobre evolución de la lista de control y nº de controles hasta alta: NO existen (parámetros no definidos → se tratarán como incertidumbre/escenarios). Los 39,5 cupos de control semanales son compartidos por todos los usos (matrona, UGD, preq, quir, post-op, mensual, seguimiento endometriosis).
+
+## Escenarios de controles por paciente (parámetro `control_extra_p`, defecto 0.0 = comportamiento actual)
+Implementado en route_control: tras el primer control atendido, con prob. p el paciente requiere otro control a ≥30 d (máx. 8), mismo recurso; n medio de controles = 1/(1−p).
+Medición 52 sem (3 semillas): p=0 → lista control 700→230–280, util cupos 72 %, ATS cens 291.7, circuito completo 890; p=0.5 (2 controles) → lista 430–510, util 65 %, ATS cens 327.6, circuito 407; p=0.75 (4 controles) → lista 640–690 (se mantiene), util 63 %, ATS cens 345.7, circuito 218.
+PENDIENTE de explicar: con más demanda la utilización de cupos BAJA (72→63 %) y los bloqueos suben (388→614 en una semilla) aunque los cupos reservados son similares; revisar antes de usar los escenarios.

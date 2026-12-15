@@ -317,6 +317,11 @@ class SimConfig:
     max_empty_control_repeats: int   = 2
     # AUDITORIA etapa 9 (autor): endometriosis: tras la consulta a los 30 dias, 2 consultas de seguimiento cada 6 meses
     endo_followup_repeats:     int   = 2
+    # AUDITORIA etapa 12: controles adicionales por paciente (escenarios de incertidumbre). 0.0 = un control y alta (actual);
+    # n medio de controles = 1/(1-p): 0.5 -> 2; 0.75 -> 4
+    control_extra_p:           float = 0.0
+    control_extra_gap_days:    float = 30.0
+    control_extra_max:         int   = 8
     endo_followup_gap_days:    float = 182.0
 
     # Ecografías y labs
@@ -1584,6 +1589,26 @@ class ClinicModelAdjusted(ClinicModelBase):
         if outcome != 'attended':
             self._complete_post(patient)
             return
+        n_extra = 0
+        while (n_extra < self.cfg.control_extra_max
+               and self.cfg.control_extra_p > 0
+               and self.rng.random() < self.cfg.control_extra_p):
+            n_extra += 1
+            done2 = self.env.event()
+            need2 = PostNeed(
+                nid=next(self._post_need_id), patient=patient,
+                not_before=self.env.now + self.cfg.control_extra_gap_days * 24 * 60,
+                source=source, kind='control',
+                requires_labs=False, requires_us=False,
+                empty_repeat_left=0, rebooks_left=self.cfg.max_control_rebooks,
+                queue_priority=patient.priority, done_event=done2,
+            )
+            self._enqueue_need(need2)
+            self._set_patient_state(patient.pid, 'waiting_post_need_control')
+            outcome = yield done2
+            if outcome != 'attended':
+                self._complete_post(patient)
+                return
         yield self.env.process(self._post_discharge_or_monthly(patient))
 
     def route_preq(self, patient):
