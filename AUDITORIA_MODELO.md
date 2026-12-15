@@ -50,6 +50,9 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 2 | Lista al 30-sep-2025 (consulta nueva, CMI): 394 pacientes (379 esperando hora, 10 agendados, 5 egresados después del corte); prioridad 253 alta / 139 media / 2 baja. El modelo siembra 388 (248/138/2): coincide, y no se encontró el 318 del texto. | Dato | Usar 394 o dejar 388 declarado; corregir el texto |
 | 2 | Días en lista al corte (real, alta): media 109, mediana 105, máx 264; (real, media): 107, 106, 236. Modelo: 119/111/281 y 115/110/245. | Parámetro | Recalibrar la Beta |
 | 12 | Referencia real: 291 atenciones realizadas en 39 semanas (7,7 por semana; 10–16 por semana en los últimos meses); espera real hasta atención (solo atendidos, con censura): media 63, mediana 42 días. | Dato de validación | Comparar con el modelo |
+| 1 | Ajuste de la distribución de llegadas (194 días hábiles, ene–sep 2025): la binomial negativa del modelo (n=8,99; p=0,7157, sin truncar) se ajusta bien a los conteos por día hábil (chi² p=0,38; media real 3,62, IC95 del modelo 3,26–3,90; la reestimación da n=8,55, p=0,7024); Poisson se rechaza (p<0,001). | Validación | Distribución adecuada |
+| 1 | El código re-sortea los ceros: elimina los días sin llegadas (reales: 14 de 194, 7,2 %) y sube la media diaria de 3,57 a 3,76 (+5 %). Ese +5 % se compensa por casualidad con el 5 % de rechazo APS (neto 3,57 contra 3,62 real). | Defecto menor | Permitir ceros; decidir el rechazo APS según la respuesta del autor |
+| 1 | Los ingresos por día de la semana difieren (Kruskal-Wallis p=0,003): lunes 4,64, martes 4,31, miércoles 2,89, jueves 3,08, viernes 3,18. Autocorrelación diaria 0,06 (no hay arrastre). | Diseño | Opcional: tasa por día de semana |
 
 ## Pruebas transversales planeadas
 
