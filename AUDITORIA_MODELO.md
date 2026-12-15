@@ -16,7 +16,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 3 | Reconversión, revisión de matrona, ajuste local, ruta de exámenes previos (20 %) | `reconversion_pipeline`, `special_prefirst_route` | ◐ |
 | 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ✔ |
 | 5 | Contacto y agendamiento por el agente UGD | `agent_dispatcher_first` | ✔ |
-| 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ☐ |
+| 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ◐ |
 | 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ☐ |
 | 8 | Exámenes (ecografía y laboratorio): publicación y reserva | `weekly_*_slots_loop`, `_book_from_pool` | ◐ |
 | 9 | Ruta de control | `route_control`, `agent_dispatcher_post_ugd`, `dispatcher_post_matrona`, `post_control_appointment_event` | ◐ |
@@ -61,6 +61,8 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 5 | El agente de primera consulta trabajaba lunes a sábado (`{0..5}`) y el de post-consulta solo el lunes (`{0}`). | Error | Corregido (autor): ambos lunes a viernes |
 | 5 | Contactabilidad: el modelo usaba 85 % (no contactable 0,15) en el incumbente; el autor indica 70 % en el incumbente, que sube a 85 % si aumentan los días de publicación. | Parámetro | Corregido: `not_contactable_p = 0.30` en `simulador_corregido/` |
 | 5 | Diseño de variables: se reemplaza `dias_publicacion` por la contactabilidad como variable de decisión (los días de publicación quedan fijos en 5). Rango confirmado por el autor: contactabilidad 70 %–85 % (no contactable 0,30 a 0,15; incumbente 0,30). | Diseño | Cerrado; pendiente actualizar `modulo_11_astrodf.py` y los demás módulos (rango de `pct_no_contactabilidad` a 0,15–0,30 y quitar `dias_publicacion`) |
+| 6 | Confirmación 48 h antes (solo citas con más de 48 h de anticipación): el 22 % cancela y **sale del sistema** (cierre `canceled`, sin reingreso); el 25 % de los restantes no confirma y vuelve a la fila. En el Excel (CMI, consulta nueva, 325 egresos) las salidas por renuncia (5) e inasistencia (1) suman ~2 %. | Posible sobreestimación | Decidir: bajar `confirm_decision_cancel_p` o hacer que reingrese |
+| 6 | Bloqueo administrativo de la primera consulta: 32 % por cita; el paciente vuelve a la fila y reagenda desde la siguiente publicación. `cnu_pct` y `unused_pct` valen 0. | Parámetro | Confirmar con el servicio |
 
 ## Pruebas transversales planeadas
 
