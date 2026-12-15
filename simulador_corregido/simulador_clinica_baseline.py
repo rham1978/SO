@@ -2105,7 +2105,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         self._set_patient_state(need.patient.pid, f'in_post_need_{need.kind}')
         self.post_booked_open[need.kind] = max(0, self.post_booked_open[need.kind] - 1)
 
-        if need.kind == 'control' and self.rng.random() < self.cfg.blocked_pct_post_control:
+        if need.kind in ('control', 'preq') and self.rng.random() < self.cfg.blocked_pct_post_control:   # etapa 10: preq tambien 34 %
             self.kpis.post_control_blocked += 1
             if need.rebooks_left > 0:
                 new_need = PostNeed(
