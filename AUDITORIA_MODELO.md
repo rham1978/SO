@@ -67,6 +67,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 6 | CNU: 0 % en el modelo; 7 % en el diagrama. Bloqueo 32 % y CNU 7 % son del total de citas (un solo sorteo). | Parámetro | Corregido: `cnu_pct=0.07` |
 | 6 | Duración de la primera consulta: 20 min en el modelo; el autor indica 30 min. El control post sigue en 20 min (por confirmar). | Parámetro | Corregido: nuevo parámetro `first_consult_duration_min=30` (afecta cupos por día: máximo 16, y utilización) |
 | 6 | Los cupos devueltos se reinsertaban al inicio del conjunto (rompía el orden cronológico). | Defecto menor | Corregido: reinserción ordenada |
+| 5 | Los intentos de contacto fallidos se acumulaban durante toda la vida del paciente (con 30 % de no contacto y reagendamientos, salían ~2,3 pacientes por semana). | Error | Corregido (autor): 3 intentos por cada cita; el contador se reinicia al lograr contacto |
 
 ## Pruebas transversales planeadas
 
@@ -87,4 +88,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisiones, etapa 4 (autor):** el incumbente conserva la distribución gamma de cupos semanales; los algoritmos usan valores fijos; duración de consulta 20 min; reparto por día (9/41/19/15/16 %) correcto; publicación con 5 días hábiles de anticipación en el incumbente, y la variable `dias_publicacion` busca aumentarla porque más días para agendar mejoran la asignación. Sin cambios de código.
 **Decisiones, etapa 5 (autor):** el agente trabaja de lunes a viernes, en primera consulta y en post-consulta (`AGENT_BOOKING_WEEKDAYS_FIRST` y `_POST` = lunes a viernes en `simulador_corregido/`). Contacto: 3 intentos máximos, 5 min por intento, contactabilidad del incumbente 70 % (no contactable 0,30), paciente no contactado sale definitivamente del sistema; en los algoritmos la contactabilidad reemplaza a `dias_publicacion` como variable.
 **Decisiones, etapa 6 (autor):** quien no confirma a 48 h se reagenda con menos de 48 h (no sale); si cancela a la hora una cita de menos de 48 h vuelve a la lista de espera; CNU 7 %, bloqueo 32 %; primera consulta de 30 min. Referencia: diagrama del flujo del servicio (agenda ≥48 h: 15 por semana, 5 min; <48 h: 5 por semana, 15 min; unas 100 llamadas por semana).
+**Decisión, etapa 5 (autor):** los 3 intentos de contacto se cuentan por cada cita, no en total.
 (las decisiones se registran etapa a etapa con el autor)

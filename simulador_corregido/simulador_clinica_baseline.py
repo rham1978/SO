@@ -1239,6 +1239,8 @@ class ClinicModelAdjusted(ClinicModelBase):
                         self._set_patient_state(patient.pid, 'waiting_first_booking')
                     continue
 
+                # AUDITORIA etapa 5 (autor): los 3 intentos se cuentan por cada cita; si se logra contactar, el contador se reinicia
+                self.contact_attempts[patient.pid] = 0
                 earliest_ok = max(self.earliest_bookable_time or 0.0, self.env.now)
                 chosen_idx = None
                 for i, s in enumerate(self.slot_times):
