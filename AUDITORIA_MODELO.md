@@ -15,7 +15,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 2 | Lista inicial sembrada (primera consulta y post-consulta) | `_seed_backlog`, `_seed_post_backlog` | ◐ |
 | 3 | Reconversión, revisión de matrona, ajuste local, ruta de exámenes previos (20 %) | `reconversion_pipeline`, `special_prefirst_route` | ◐ |
 | 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ✔ |
-| 5 | Contacto y agendamiento por el agente UGD | `agent_dispatcher_first` | ◐ |
+| 5 | Contacto y agendamiento por el agente UGD | `agent_dispatcher_first` | ✔ |
 | 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ☐ |
 | 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ☐ |
 | 8 | Exámenes (ecografía y laboratorio): publicación y reserva | `weekly_*_slots_loop`, `_book_from_pool` | ◐ |
@@ -60,7 +60,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 4 | El nombre `horas_especialista_1ra` es engañoso: son cupos por semana. | Nomenclatura | Renombrar en el paper |
 | 5 | El agente de primera consulta trabajaba lunes a sábado (`{0..5}`) y el de post-consulta solo el lunes (`{0}`). | Error | Corregido (autor): ambos lunes a viernes |
 | 5 | Contactabilidad: el modelo usaba 85 % (no contactable 0,15) en el incumbente; el autor indica 70 % en el incumbente, que sube a 85 % si aumentan los días de publicación. | Parámetro | Corregido: `not_contactable_p = 0.30` en `simulador_corregido/` |
-| 5 | Diseño de variables: se reemplaza `dias_publicacion` por la contactabilidad como variable de decisión (los días de publicación quedan fijos en 5). Rango propuesto: contactabilidad 70 %–85 % (no contactable 0,30 a 0,15). | Diseño | Por confirmar el rango; actualizar `modulo_11_astrodf.py` y los demás módulos |
+| 5 | Diseño de variables: se reemplaza `dias_publicacion` por la contactabilidad como variable de decisión (los días de publicación quedan fijos en 5). Rango confirmado por el autor: contactabilidad 70 %–85 % (no contactable 0,30 a 0,15; incumbente 0,30). | Diseño | Cerrado; pendiente actualizar `modulo_11_astrodf.py` y los demás módulos (rango de `pct_no_contactabilidad` a 0,15–0,30 y quitar `dias_publicacion`) |
 
 ## Pruebas transversales planeadas
 
