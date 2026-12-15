@@ -1929,6 +1929,8 @@ class ClinicModelAdjusted(ClinicModelBase):
                                 need.patient.pid, f'waiting_post_need_{need.kind}')
                         continue
 
+                    # AUDITORIA etapa 5/9 (autor): los intentos de contacto se cuentan por cada cita
+                    self.contact_attempts[need.patient.pid] = 0
                     earliest_ok = max(self.env.now, need.not_before)
                     chosen_idx = None
                     for i, s in enumerate(self.post_control_slots):
