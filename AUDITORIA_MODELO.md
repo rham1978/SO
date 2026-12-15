@@ -17,7 +17,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ✔ |
 | 5 | Contacto y agendamiento por el agente UGD | `agent_dispatcher_first` | ✔ |
 | 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ✔ |
-| 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ✔ (aplicado, por validar con corrida) |
+| 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ✔ |
 | 8 | Exámenes (ecografía y laboratorio): publicación y reserva | `weekly_*_slots_loop`, `_book_from_pool` | ◐ |
 | 9 | Ruta de control | `route_control`, `agent_dispatcher_post_ugd`, `dispatcher_post_matrona`, `post_control_appointment_event` | ◐ |
 | 10 | Ruta pre-quirúrgica | `route_preq`, `preq_weekly_selector_loop` | ☐ |
@@ -72,6 +72,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 7 | Los pacientes de diagnóstico especial (20 %) iban directo a la ruta quirúrgica sin pasar por la pre-quirúrgica. | Error | Corregido (autor): pre-quirúrgica y luego quirúrgica (`route_preq`) |
 | 7 | Porcentajes de ruta (67 % control, 5 % pre-quirúrgica, 28 % cirugía) y 67 % de control con laboratorio: datos del hospital. 70 % de los exámenes de control los agenda la matrona y 30 % UGD. | Dato | Cerrado |
 | 7 | Consulta vacía (paciente llega al control sin exámenes, solo en la ruta UGD): existe (`empty_control_p_ugd`, 30 %, variable de decisión); gasta 20 min del especialista y rebookeaba solo ecografía. | Omisión | Corregido (autor): lo que falta es el laboratorio; la consulta vacía rebookea solo el laboratorio. En la ruta matrona no ocurre. |
+| 9 | Consultas vacías observadas: 5 en 16 semanas con 309 controles atendidos; la fracción esperada (UGD con laboratorio ×30 %) sugiere más, pero los controles atendidos incluyen seguimientos mensuales que no pueden ser vacíos. | Por verificar | Contar por tipo de control en la etapa 9 |
 
 ## Pruebas transversales planeadas
 
