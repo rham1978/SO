@@ -251,6 +251,8 @@ class SimConfig:
     not_contactable_p: float = 0.30
     agent_limit_to_weekdays: bool  = True
     contact_attempt_min:     float = 5.0
+    # AUDITORIA etapa 5: otras llamadas del agente hasta completar ~100 por semana (diagrama del servicio)
+    extra_agent_calls_per_week: float = 32.0
     max_contact_attempts:    int   = 3
     case_time_long_min:      float = 5.0
     case_time_short_min:     float = 15.0
@@ -686,6 +688,7 @@ class ClinicModelAdjusted(ClinicModelBase):
 
         env.process(self.daily_arrivals())
         env.process(self.agent_dispatcher_first())
+        env.process(self.background_agent_calls())
         env.process(self.agent_dispatcher_post_ugd())
         env.process(self.dispatcher_post_matrona())
         env.process(self.daily_monitor_end_of_day())
@@ -1179,6 +1182,33 @@ class ClinicModelAdjusted(ClinicModelBase):
             q.remove(p)
         except ValueError:
             pass
+
+    def background_agent_calls(self):
+        # AUDITORIA etapa 5 (diagrama del servicio): el agente hace ~100 llamadas/semana de 5 min.
+        # El modelo explicito genera ~68 (llamadas de contacto); las ~32 restantes (otras llamadas del agente:
+        # recordatorios, recontactos, consultas de pacientes) se agregan como carga de fondo que ocupa al agente.
+        per_day = self.cfg.extra_agent_calls_per_week / 5.0
+        carry = 0.0
+        day = 0
+        while day * 24 * 60 < self.cfg.sim_time_min:
+            if (day % 7) < 5 and day not in CLOSED_DAYS and per_day > 0:
+                carry += per_day
+                n = int(carry); carry -= n
+                start = day * 24 * 60 + self.cfg.work_start_h * 60
+                span = (self.cfg.work_end_h - self.cfg.work_start_h) * 60 - 30
+                for j in range(n):
+                    t = start + (j + 0.5) * span / max(n, 1)
+                    self.env.process(self._one_background_call(t))
+            yield self.env.timeout((day + 1) * 24 * 60 - self.env.now)
+            day += 1
+
+    def _one_background_call(self, t):
+        if self.env.now < t:
+            yield self.env.timeout(t - self.env.now)
+        with self.agent.request() as req:
+            yield req
+            yield self.env.timeout(self.cfg.contact_attempt_min)
+        self.kpis.agent_time_total += self.cfg.contact_attempt_min
 
     def agent_dispatcher_first(self):
         while True:
