@@ -18,7 +18,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 5 | Contacto y agendamiento por el agente UGD | `agent_dispatcher_first` | ✔ |
 | 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ✔ |
 | 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ✔ |
-| 8 | Exámenes (ecografía y laboratorio): publicación y reserva | `weekly_*_slots_loop`, `_book_from_pool` | ◐ |
+| 8 | Exámenes (ecografía y laboratorio): publicación y reserva | `weekly_*_slots_loop`, `_book_from_pool` | ✔ |
 | 9 | Ruta de control | `route_control`, `agent_dispatcher_post_ugd`, `dispatcher_post_matrona`, `post_control_appointment_event` | ◐ |
 | 10 | Ruta pre-quirúrgica | `route_preq`, `preq_weekly_selector_loop` | ☐ |
 | 11 | Ruta quirúrgica, becado, control post-operatorio | `route_quir`, `_after_surgery`, `weekly_surgery_tokens_loop` | ◐ |
@@ -75,6 +75,9 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 9 | Consultas vacías observadas: 5 en 16 semanas con 309 controles atendidos; la fracción esperada (UGD con laboratorio ×30 %) sugiere más, pero los controles atendidos incluyen seguimientos mensuales que no pueden ser vacíos. | Por verificar | Contar por tipo de control en la etapa 9 |
 | 8 | Cupos reales del incumbente (autor): ecografía UGD 25 por semana, laboratorio UGD 54 por semana, 1 hora cada uno. Coinciden con los valores del modelo. | Dato | Cerrado para UGD; falta confirmar matrona (modelo: 25 y 25) |
 | 8 | Agenda de exámenes (autor): se pueden agendar con antelación, respetando la misma prioridad y antigüedad de primera consulta y control; ecografía de matrona con plazo mínimo de 2 semanas y máximo de 25 cupos por semana; laboratorio con plazo de 2 días. | Rediseño | Aplicado: cupos publicados con 4 semanas de antelación (rodante), sin vaciar el conjunto cada lunes; si no hay cupo, el paciente espera hasta la siguiente publicación semanal y quien tiene mayor prioridad y antigüedad actúa primero (sin reintento cada 10 min). Parámetros `exam_advance_booking` y `exam_publish_horizon_weeks` (el horizonte de 4 semanas es supuesto). `mat_us_lead_days` pasó de 2 a 14. |
+| 8 | Efecto del orden por prioridad y antigüedad en los exámenes: con orden, ATS 238,4 ± 9,0 y 302 circuitos completados; sin orden (llegada), ATS 207,0 ± 6,4 y 343 completados (8 semillas, 20 semanas, plazo de matrona 2 días). Los cupos y las reservas son los mismos; el ATS sube porque se completan primero los pacientes más antiguos y el ATS promedia solo a quienes terminan. | **Hallazgo de métrica** | Declarar; el ATS actual premia atender primero a los nuevos. Complementar con ATS que incluya a los censurados y con la lista de espera final (etapa 12) |
+| 8 | Cuello de botella de exámenes: la ecografía de matrona (25 cupos por semana, 495 creados, 485 usados en 20 semanas; 822 solicitudes). El laboratorio de matrona usa 381 de 495; la ecografía y el laboratorio de UGD no son restrictivos. | Hallazgo | Declarar |
+| 8 | Rendimiento: con la agenda anticipada una corrida de 20 semanas tarda ~0,8 s; antes ~65 s (sin reintentos cada 10 min). | Mejora | Cómputo de la optimización baja en dos órdenes de magnitud |
 
 ## Pruebas transversales planeadas
 
@@ -102,4 +105,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisiones, etapa 7 (autor):** porcentajes de ruta del hospital; diagnóstico especial pasa por pre-quirúrgica y luego quirúrgica; 67 % de control con laboratorio; 70 % matrona / 30 % UGD; la consulta vacía aplica a todo control UGD (el control exige ecografía 100 % y laboratorio 67 %) y no ocurre en la ruta matrona.
 **Decisiones, etapa 8 (autor):** UGD: 25 cupos de ecografía y 54 de laboratorio por semana, 1 hora cada uno; se elimina el tope de 8 cupos por día en los exámenes.
 **Decisiones, etapa 8 (autor, matrona y agenda):** ecografía de matrona plazo 2 semanas y 25 cupos por semana; laboratorio plazo 2 días; agenda anticipada con prioridad y antigüedad.
+**Decisiones, etapa 8 (autor, cierre):** horizonte de publicación de exámenes = 4 semanas (recurso que el servicio maneja); ecografía de UGD sin plazo mínimo (solo la disponibilidad de cupos); el flujo ecografía → laboratorio → control queda como está.
 (las decisiones se registran etapa a etapa con el autor)
