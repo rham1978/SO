@@ -377,11 +377,13 @@ def draw_post_backlog_wait_days(rng, priority: str, kappa: float = 10.0) -> floa
     beta  = max(1e-3, (1.0 - m) * kappa)
     return a + (b - a) * rng.beta(alpha, beta)
 
+# AUDITORIA etapa 2: dias ya esperados de la lista inicial, recalibrados con el Excel de lista de espera
+# (CMI, consulta nueva, al 30-sep-2025: 253 alta, 139 media). Beta escalada sobre [0, escala]; dias = escala*Beta - 0.5.
 def draw_backlog_days_high(rng) -> float:
-    return 7 + 274 * rng.beta(0.947, 1.37)
+    return max(0.0, 270.0 * rng.beta(1.000, 1.438) - 0.5)
 
 def draw_backlog_days_mid(rng) -> float:
-    return 7 + 238 * rng.beta(0.747, 0.899)
+    return max(0.0, 245.0 * rng.beta(0.840, 1.138) - 0.5)
 
 def draw_daily_arrival_count(rng, cfg) -> int:
     # AUDITORIA etapa 1: se permiten dias con cero llegadas (antes se re-sorteaba el cero)

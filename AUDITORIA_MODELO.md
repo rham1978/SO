@@ -11,7 +11,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | # | Etapa | Código principal | Estado |
 |---|---|---|---|
 | 0 | Reloj, calendario, semillas, modo benchmark | `SimConfig`, `CAL_UGD`, `run_once` | ◐ (falta publicación de agenda) |
-| 1 | Llegadas, rechazo APS, prioridad, endometriosis | `daily_arrivals`, `arrival_at` | ◐ |
+| 1 | Llegadas, rechazo APS, prioridad, endometriosis | `daily_arrivals`, `arrival_at` | ✔ |
 | 2 | Lista inicial sembrada (primera consulta y post-consulta) | `_seed_backlog`, `_seed_post_backlog` | ◐ |
 | 3 | Reconversión, revisión de matrona, ajuste local, ruta de exámenes previos (20 %) | `reconversion_pipeline`, `special_prefirst_route` | ◐ |
 | 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ☐ |
@@ -29,8 +29,8 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 
 | Etapa | Hallazgo | Tipo | Acción |
 |---|---|---|---|
-| 2 | La lista inicial suma 388 pacientes (2+138+248); el texto del caso dice 318. | Dato | Confirmar fuente |
-| 3 | Exámenes previos a la primera consulta: 20 % en el código (`special_dx_share`); el autor indicó 30 %. | Parámetro | Confirmar valor real |
+| 2 | La lista inicial suma 388 pacientes (2+138+248); el texto del caso dice 318. | Dato | Cerrado: el autor usa 388 (2 baja, 138 media, 248 alta); el 318 del texto del paper debe corregirse |
+| 3 | Exámenes previos a la primera consulta: 20 % en el código (`special_dx_share`); el autor indicó 30 %. | Parámetro | Cerrado: el autor usa 20 % (valor del código) |
 | 8 | `ugd_lab_slots` se genera cada semana pero ningún proceso lo consume; `cupos_laboratorio_ugd` no tiene efecto. | Error | Corregido en `simulador_corregido/` (por validar) |
 | 8 | Cada tipo de examen dura 60 min y la jornada es de 8 h: el máximo es 40 cupos por semana. Los rangos de 20–100 (laboratorio) y 10–50 (ecografía) superan ese tope. | Diseño | Definir rango efectivo |
 | 8 | Los cupos de examen existen solo para la semana en curso; si no hay, el paciente espera hasta el lunes y reintenta cada 10 min (cola por lotes, sin prioridad). Esto además hace lento el simulador. | Diseño | Confirmar con el servicio |
@@ -48,7 +48,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 1 | Prioridad de las llegadas: datos 74 % alta / 25 % media / 0,3 % baja; modelo 65 % / 35 % / 0,005 %. | Parámetro | Cerrado: el autor mantiene 65/35/0,005 del modelo (diferencia con los datos declarada) |
 | 1 | Los ingresos reales se concentran en lunes y martes (4,6 y 4,3 por día) frente a 2,9–3,2 el resto de la semana. El modelo usa la misma tasa todos los días. | Diseño | Evaluar (efecto pequeño) |
 | 2 | Lista al 30-sep-2025 (consulta nueva, CMI): 394 pacientes (379 esperando hora, 10 agendados, 5 egresados después del corte); prioridad 253 alta / 139 media / 2 baja. El modelo siembra 388 (248/138/2): coincide, y no se encontró el 318 del texto. | Dato | Usar 394 o dejar 388 declarado; corregir el texto |
-| 2 | Días en lista al corte (real, alta): media 109, mediana 105, máx 264; (real, media): 107, 106, 236. Modelo: 119/111/281 y 115/110/245. | Parámetro | Recalibrar la Beta |
+| 2 | Días en lista al corte (real, alta): media 109, mediana 105, máx 264; (real, media): 107, 106, 236. Modelo: 119/111/281 y 115/110/245. | Parámetro | Cerrado: recalibrado con el Excel (alta: 270·Beta(1,0; 1,44) − 0,5, media 109 d; media: 245·Beta(0,84; 1,14) − 0,5, media 103 d; KS p = 0,28 y 0,75) |
 | 12 | Referencia real: 291 atenciones realizadas en 39 semanas (7,7 por semana; 10–16 por semana en los últimos meses); espera real hasta atención (solo atendidos, con censura): media 63, mediana 42 días. | Dato de validación | Comparar con el modelo |
 | 1 | Ajuste de la distribución de llegadas (194 días hábiles, ene–sep 2025): la binomial negativa del modelo (n=8,99; p=0,7157, sin truncar) se ajusta bien a los conteos por día hábil (chi² p=0,38; media real 3,62, IC95 del modelo 3,26–3,90; la reestimación da n=8,55, p=0,7024); Poisson se rechaza (p<0,001). | Validación | Distribución adecuada |
 | 1 | El código re-sortea los ceros: elimina los días sin llegadas (reales: 14 de 194, 7,2 %) y sube la media diaria de 3,57 a 3,76 (+5 %). Ese +5 % se compensa por casualidad con el 5 % de rechazo APS (neto 3,57 contra 3,62 real). | Defecto menor | Permitir ceros; decidir el rechazo APS según la respuesta del autor |
@@ -72,4 +72,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisiones, etapa 0 (autor):** feriados = solo Semana Santa (viernes y sábado santo), Fiestas Patrias (18 y 19 de septiembre) y fiestas de fin de año (25 de diciembre y 1 de enero), atención de lunes a viernes; los feriados se aplican al calendario (UGD, matrona, agentes), a las llegadas, a la publicación de cupos de consulta y de exámenes y a las fichas de cirugía (la capacidad del día feriado se pierde, no se reasigna). Supuesto de calendario: la semana 0 comienza el lunes 5 de enero de 2026, lo que deja 4 feriados en día hábil (3 abr, 18 sep, 25 dic, 1 ene) y 2.048 horas hábiles de UGD al año contra 2.080. Se puede apagar con `SIM_SIN_FERIADOS=1`.
 **Confirmado por el autor (etapa 0):** horarios matrona 08–15 y UGD 08–16; feriados solo Semana Santa, Fiestas Patrias y fin de año; atención de lunes a viernes.
 **Decisiones, etapas 2–3 (autor):** reconversión no es cuello de botella (sin cambio en el código); los 1.070 pacientes de la lista inicial post-consulta mantienen prioridad 72/26/2 (valor original; se probó 65/35/0,005 y el autor lo revirtió); control inicial = 700 (dato del hospital).
+**Decisiones, etapa 1–2 (autor):** lista inicial = 388; exámenes previos a la primera consulta = 20 %; días ya esperados de la lista inicial recalibrados con el Excel (aplicado en `simulador_corregido/`). Prioridad de llegadas 65/35/0,005 sin cambio.
 (las decisiones se registran etapa a etapa con el autor)
