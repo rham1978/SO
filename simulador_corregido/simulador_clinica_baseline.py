@@ -1523,7 +1523,7 @@ class ClinicModelAdjusted(ClinicModelBase):
             not_before=ready_for_control, source=source, kind='control',
             requires_labs=requires_labs, requires_us=True,
             empty_repeat_left=(self.cfg.max_empty_control_repeats
-                               if (source == 'ugd' and requires_labs) else 0),
+                               if source == 'ugd' else 0),   # AUDITORIA etapa 7: la consulta vacia aplica a todo control UGD (falta eco y/o laboratorio)
             rebooks_left=self.cfg.max_control_rebooks,
             queue_priority=patient.priority, done_event=done,
         )
@@ -2032,7 +2032,7 @@ class ClinicModelAdjusted(ClinicModelBase):
             return
 
         if (need.source == 'ugd' and need.kind == 'control'
-                and need.requires_labs and need.empty_repeat_left > 0):
+                and need.empty_repeat_left > 0):
             if self.rng.random() < self.cfg.empty_control_p_ugd:
                 self.kpis.post_control_empty += 1
                 self._mark_active_non_surgery(need.patient.pid, True)
@@ -2040,15 +2040,25 @@ class ClinicModelAdjusted(ClinicModelBase):
                     yield self.env.timeout(self.cfg.consult_duration_min)
                 finally:
                     self._mark_active_non_surgery(need.patient.pid, False)
-                # AUDITORIA etapa 7 (autor): en la consulta vacia falta el laboratorio; se rebookea solo el laboratorio
-                lab_t = yield self.env.process(self._book_from_pool(
-                    self.ugd_lab_slots, self.ugd_lab_lock,
-                    not_before=self.env.now + self.cfg.ugd_lab_lead_days * 24 * 60,
-                    waitslot_key='ugd_lab_lead', pid=need.patient.pid))
-                if lab_t is None:
+                # AUDITORIA etapa 7 (autor): el control exige ecografia (100 %) y laboratorio (67 %); si falta alguno
+                # la consulta es vacia y se vuelven a reservar los examenes requeridos
+                us_t = yield self.env.process(self._book_from_pool(
+                    self.ugd_us_slots, self.ugd_us_lock,
+                    not_before=self.env.now, waitslot_key='ugd_us_lead',
+                    pid=need.patient.pid))
+                if us_t is None:
                     self._resolve_done_event(need, 'dropped')
                     return
-                ready = lab_t + self.cfg.ugd_lab_duration_min
+                ready = us_t + self.cfg.ugd_us_duration_min
+                if need.requires_labs:
+                    lab_t = yield self.env.process(self._book_from_pool(
+                        self.ugd_lab_slots, self.ugd_lab_lock,
+                        not_before=self.env.now + self.cfg.ugd_lab_lead_days * 24 * 60,
+                        waitslot_key='ugd_lab_lead', pid=need.patient.pid))
+                    if lab_t is None:
+                        self._resolve_done_event(need, 'dropped')
+                        return
+                    ready = max(ready, lab_t + self.cfg.ugd_lab_duration_min)
                 if need.rebooks_left > 0:
                     new_need = PostNeed(
                         nid=next(self._post_need_id), patient=need.patient,
