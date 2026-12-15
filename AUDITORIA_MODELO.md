@@ -157,3 +157,10 @@ Los días de backlog (DiasEnLista, media 118) NO están sobreestimados: proviene
 
 ## Hallazgo clave: la columna `total` del Excel duplica la espera
 Verificado en los 298 atendidos: `total` = DiasEnLista + (FechaCita − Ingreso) EXACTAMENTE (298/298), y `fecha cita atencion` = FechaCita − Ingreso. Ambas columnas miden lo mismo (espera desde Ingreso), así que `total` suma dos veces la misma espera (media 131 vs 64 real). Los 714 DiasEnLista pegados por el usuario coinciden con los de la base (atendidos: media 67, mediana 45.5; esperando: media 118, mediana 113). Espera real a primera consulta (atendidos) = FechaCita − Ingreso: media 64, mediana 42. Conclusión: los días de backlog NO estaban sobreestimados; la comparación válida es contra 64/42 (el modelo con lista inicial vacía da 44/29, KS D=0.17); el "tiempo previo al ingreso" de la pregunta anterior no existe (era el doble conteo).
+
+## Validación jul–sep 2025 (modelo iniciado con la lista real reconstruida al 30-jun: 321 pacientes, edad media 77 d)
+Real jul–sep: llegadas 18.2/sem, atendidos 11.4/sem, lista final 394, espera de atendidos media 85 / mediana 59 / p90 200.
+Modelo actual (antiguo primero, cupos x1.0): atendidos 9.0/sem, lista final 484, espera 150/146/186, KS D=0.68.
+Cupos x1.3: atendidos 11.5/sem, lista final 444, espera 132/123/175, D=0.60 (la regla "antiguo primero" no reproduce la espera).
+Selección al azar dentro de prioridad: cupos x1.0 → 8.7/sem, espera 102/94/201, D=0.22; x1.15 → 10.4/sem, D=0.20; x1.3 → 12.1/sem, lista 434, espera 95/86/193, D=0.16.
+Conclusión: dos desajustes: (1) capacidad efectiva ~20–25 % menor que la real reciente; (2) la regla de selección "más antiguo primero" no se parece a la realidad (esperas casi uniformes). Pendiente decisión del usuario sobre regla de selección y escala de cupos. Simulador sin cambios.
