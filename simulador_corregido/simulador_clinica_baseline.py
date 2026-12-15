@@ -2054,7 +2054,8 @@ class ClinicModelAdjusted(ClinicModelBase):
                 self._resolve_done_event(need, 'dropped')
             return
 
-        if self.rng.random() < self.cfg.nsp_matrona_p:
+        # AUDITORIA etapa 9 (autor): no presentacion solo cuando la atencion es de matrona
+        if need.source == 'matrona' and self.rng.random() < self.cfg.nsp_matrona_p:
             self.kpis.post_control_nsp += 1
             self._mark_active_non_surgery(need.patient.pid, True)
             try:
