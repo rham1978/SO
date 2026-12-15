@@ -2125,7 +2125,7 @@ class ClinicModelAdjusted(ClinicModelBase):
             return
 
         # AUDITORIA etapa 9 (autor): no presentacion solo cuando la atencion es de matrona
-        if need.kind != 'preq' and (need.source == 'matrona' or need.kind == 'monthly') and self.rng.random() < self.cfg.nsp_matrona_p:
+        if need.kind not in ('preq', 'monthly') and need.source == 'matrona' and self.rng.random() < self.cfg.nsp_matrona_p:
             self.kpis.post_control_nsp += 1
             self._mark_active_non_surgery(need.patient.pid, True)
             try:
