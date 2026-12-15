@@ -620,6 +620,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         self.validation_checks = {}
         self.patient_trace = {}
         self._pat_by_pid = {}
+        self.exit_time = {}   # AUDITORIA etapa 12: instante de salida del sistema (alta/abandono) por paciente
         # Flag de routing separado del trace: siempre se necesita, independiente de benchmark_mode
         self._special_dx_pids: set = set()
 
@@ -761,6 +762,8 @@ class ClinicModelAdjusted(ClinicModelBase):
         backlog_minutes= float(max(0.0, -float(patient.enqueued_at)))
         process_minutes= float(max(0.0, total_minutes - backlog_minutes))
 
+        if reason != 'attended':
+            self.exit_time.setdefault(patient.pid, float(self.env.now))
         self.kpis.total_time_all.append(total_minutes)
         self.kpis.total_time_all_by_pri[pri].append(total_minutes)
         self.kpis.first_closed_total_time_all.append(total_minutes)
@@ -1875,6 +1878,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         if t0 is not None:
             self.kpis.post_total_time_all.append(self.env.now - t0)
         self.kpis.total_time_full_all.append(self.env.now - patient.enqueued_at)
+        self.exit_time.setdefault(patient.pid, float(self.env.now))
         tr = self.patient_trace.get(patient.pid)
         if tr:
             tr['post_done_at'] = float(self.env.now)
@@ -2690,6 +2694,23 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
     res["tts_first_process_days_mean"]  = res["tts_first_attended_process_days_mean"]
     res["tts_post_days_mean"]  = mins_to_days(mean(k.post_total_time_all))
     res["tts_full_days_mean"]  = mins_to_days(mean(k.total_time_full_all))
+    # AUDITORIA etapa 12: ATS con censura (KPI principal). Todos los pacientes que pasaron por el sistema:
+    # salidos -> tiempo hasta la salida; los que siguen -> espera hasta el cierre. Incluye dias ya esperados en backlog.
+    H = float(cfg.sim_time_min)
+    w_all, w_ini, w_new, n_open = [], [], [], 0
+    for pid_, pat_ in model._pat_by_pid.items():
+        end_ = model.exit_time.get(pid_)
+        if end_ is None:
+            end_ = H; n_open += 1
+        w_ = end_ - pat_.enqueued_at
+        w_all.append(w_)
+        (w_ini if pat_.enqueued_at < 0 else w_new).append(w_)
+    res["ats_cens_days_mean"]     = mins_to_days(mean(w_all))
+    res["ats_cens_inicial_days"]  = mins_to_days(mean(w_ini))
+    res["ats_cens_nuevos_days"]   = mins_to_days(mean(w_new))
+    res["n_pacientes_total"]      = len(w_all)
+    res["n_abiertos_cierre"]      = n_open
+    res["n_salidas_sin_atencion"] = int(k.unreachable_removed)
 
     agent_work_total = (total_agent_minutes_until(cfg.sim_time_min, AGENT_BOOKING_WEEKDAYS_FIRST, cfg)
                         if cfg.agent_limit_to_weekdays
