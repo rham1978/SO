@@ -115,3 +115,8 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisión, etapa 7 (autor):** tras la primera consulta el 10 % recibe el alta y el 90 % pasa a post primera consulta. (El autor retira lo dicho antes sobre pasar a pre-quirúrgica tras el control: el control termina en alta o seguimiento mensual, sin cambio.)
 **Decisiones, etapa 9 (autor):** bloqueo igual que en primera consulta; no presentación cuando se requiere matrona (y en las consultas de seguimiento); 3 reagendamientos máximos; control de endometriosis a los 30 días y luego 2 consultas cada 6 meses; el circuito cuenta como completado al asistir a la consulta de 30 días.
 (las decisiones se registran etapa a etapa con el autor)
+
+## Etapa 10 — Ruta pre-quirúrgica (diagnóstico, pendiente de respuestas del usuario)
+Lógica actual: cola `preq_queue`; cada lunes 08:00 se seleccionan `preq_select_per_week = 6` (prioridad, luego mayor espera); revisión matrona 20–30 min; eco matrona (lead 14 d) y lab (lead 2 d) desde pools compartidos; 10 % tratamiento especial de 7 días; consulta pre-quirúrgica en cupos de control (fuente matrona, nsp 9 %, 3 reintentos); luego ruta quirúrgica.
+Medición (52 sem, 3 semillas): ingresan a la cola ~355-380 (200 iniciales + ~160 nuevos), se seleccionan 312 (6/sem), completan pre-q 270-290; cola máxima 194, cola final 42-66.
+Preguntas abiertas: (1) ¿6 pacientes/semana es dato real? (2) ¿10 %/7 días de tratamiento especial? (3) ¿la consulta pre-q usa los mismos cupos de control? (4) ¿se aplica bloqueo/nsp a pre-q?
