@@ -55,6 +55,35 @@ class Priority(str, Enum):
     LOW  = "low"
 
 # ========================
+# Feriados / cierres (AUDITORIA etapa 0, decision del autor)
+# Solo: Semana Santa (viernes y sabado santo), Fiestas Patrias y fiestas de fin de ano.
+# La semana 0 de la simulacion empieza el lunes SIM_START_DATE. Se puede desactivar con SIM_SIN_FERIADOS=1.
+# ========================
+import os as _os
+import datetime as _dt
+
+SIM_START_DATE = _dt.date(2026, 1, 5)   # lunes
+
+def _pascua(y):
+    a=y%19; b=y//100; c=y%100; d=b//4; e=b%4; f=(b+8)//25; g=(b-f+1)//3
+    h=(19*a+b-d-g+15)%30; i=c//4; k=c%4; l=(32+2*e+2*i-h-k)%7; m=(a+11*h+22*l)//451
+    mes=(h+l-7*m+114)//31; dia=((h+l-7*m+114)%31)+1
+    return _dt.date(y,mes,dia)
+
+def _feriados(start, weeks=52):
+    fin = start + _dt.timedelta(days=weeks*7)
+    out=set()
+    for y in {start.year, fin.year}:
+        pas=_pascua(y)
+        out |= {pas-_dt.timedelta(days=2), pas-_dt.timedelta(days=1)}      # Viernes y Sabado Santo
+        out |= {_dt.date(y,9,18), _dt.date(y,9,19)}                        # Fiestas Patrias
+        out |= {_dt.date(y,12,25), _dt.date(y,1,1)}                        # Navidad, Ano Nuevo
+    return sorted(d for d in out if start <= d < fin)
+
+FERIADOS_FECHAS = [] if _os.environ.get("SIM_SIN_FERIADOS") == "1" else _feriados(SIM_START_DATE)
+CLOSED_DAYS = frozenset((d - SIM_START_DATE).days for d in FERIADOS_FECHAS)
+
+# ========================
 # Clase Calendar
 # ========================
 @dataclass(frozen=True)
@@ -62,11 +91,12 @@ class Calendar:
     start_hour: int
     end_hour:   int
     weekdays:   FrozenSet[int] = frozenset(range(5))
+    closed_days: FrozenSet[int] = CLOSED_DAYS
 
     def is_work_minute(self, t: float) -> bool:
         day = int(t // (24 * 60))
         dow = day % 7
-        if dow not in self.weekdays:
+        if dow not in self.weekdays or day in self.closed_days:
             return False
         m = t % (24 * 60)
         return (self.start_hour * 60) <= m < (self.end_hour * 60)
@@ -77,7 +107,7 @@ class Calendar:
         day = int(t // (24 * 60))
         while True:
             dow = day % 7
-            if dow in self.weekdays:
+            if dow in self.weekdays and day not in self.closed_days:
                 start = day * 24 * 60 + self.start_hour * 60
                 if t <= start:
                     return float(start)
@@ -96,7 +126,7 @@ class Calendar:
             if day_start >= horizon_min:
                 break
             dow = day_idx % 7
-            if dow in self.weekdays:
+            if dow in self.weekdays and day_idx not in self.closed_days:
                 start = day_start + self.start_hour * 60
                 end   = day_start + self.end_hour   * 60
                 if start < horizon_min:
@@ -141,7 +171,7 @@ class Calendar:
                 t = start_today
             else:
                 day -= 1
-                while (day % 7) not in self.weekdays:
+                while (day % 7) not in self.weekdays or day in self.closed_days:
                     day -= 1
                 t = day * 24 * 60 + self.end_hour * 60
                 days += 1
@@ -928,7 +958,7 @@ class ClinicModelAdjusted(ClinicModelBase):
                 break
             next_day = (day + 1) * 24 * 60
             # AUDITORIA etapa 1: los ingresos reales ocurren de lunes a viernes (11 de 714 en fin de semana)
-            count = draw_daily_arrival_count(self.rng, self.cfg) if (day % 7) < 5 else 0
+            count = draw_daily_arrival_count(self.rng, self.cfg) if ((day % 7) < 5 and day not in CLOSED_DAYS) else 0
             for _ in range(count):
                 t_arr = day * 24 * 60 + self.rng.random() * (24 * 60)
                 if t_arr < self.cfg.sim_time_min:
@@ -2065,6 +2095,8 @@ class ClinicModelAdjusted(ClinicModelBase):
                 i += 1
 
             for d in range(5):
+                if (week * 7 + d) in CLOSED_DAYS:
+                    continue   # feriado: se pierde la capacidad de ese dia
                 cap_d = day_caps[d]
                 if cap_d <= 0:
                     continue
@@ -2131,6 +2163,8 @@ class ClinicModelAdjusted(ClinicModelBase):
                 i += 1
 
             for d in range(5):
+                if (week * 7 + d) in CLOSED_DAYS:
+                    continue   # feriado: se pierde la capacidad de ese dia
                 cap_d = day_caps[d]
                 if cap_d <= 0:
                     continue
@@ -2170,6 +2204,8 @@ class ClinicModelAdjusted(ClinicModelBase):
             for i in range(ugd_us_eff % 5):
                 per_day[i] += 1
             for d in range(5):
+                if (week * 7 + d) in CLOSED_DAYS:
+                    continue   # feriado: se pierde la capacidad de ese dia
                 n = per_day[d]
                 if n <= 0:
                     continue
@@ -2201,6 +2237,8 @@ class ClinicModelAdjusted(ClinicModelBase):
             for i in range(self.cfg.ugd_lab_per_week % 5):
                 per_day[i] += 1
             for d in range(5):
+                if (week * 7 + d) in CLOSED_DAYS:
+                    continue   # feriado: se pierde la capacidad de ese dia
                 n = per_day[d]
                 if n <= 0:
                     continue
@@ -2234,6 +2272,8 @@ class ClinicModelAdjusted(ClinicModelBase):
             for i in range(self.cfg.mat_us_per_week % 5):
                 per_day_us[i] += 1
             for d in range(5):
+                if (week * 7 + d) in CLOSED_DAYS:
+                    continue   # feriado: se pierde la capacidad de ese dia
                 n = per_day_us[d]
                 if n <= 0:
                     continue
@@ -2254,6 +2294,8 @@ class ClinicModelAdjusted(ClinicModelBase):
             for i in range(self.cfg.mat_lab_per_week % 5):
                 per_day_lab[i] += 1
             for d in range(5):
+                if (week * 7 + d) in CLOSED_DAYS:
+                    continue   # feriado: se pierde la capacidad de ese dia
                 n = per_day_lab[d]
                 if n <= 0:
                     continue
@@ -2289,6 +2331,8 @@ class ClinicModelAdjusted(ClinicModelBase):
                     day_caps[k] -= 1; diff += 1
                 d += 1
             for d in range(5):
+                if (week * 7 + d) in CLOSED_DAYS:
+                    continue   # feriado: se pierde la capacidad de ese dia
                 t_put = week_start + d * 24 * 60 + self.cfg.work_start_h * 60
                 if t_put >= self.cfg.sim_time_min:
                     continue
@@ -2328,7 +2372,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         def next_close(t):
             day = int(t // (24 * 60))
             while True:
-                if day % 7 < 5:
+                if day % 7 < 5 and day not in CLOSED_DAYS:
                     close = day * 24 * 60 + self.cfg.work_end_h * 60
                     if close >= t:
                         return close
