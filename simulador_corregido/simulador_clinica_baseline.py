@@ -424,8 +424,9 @@ def total_agent_minutes_until(h, agent_days, cfg):
 
 def week_index_from_time(t): return int(t // (7 * 24 * 60))
 
-AGENT_BOOKING_WEEKDAYS_FIRST = {0,1,2,3,4,5}
-AGENT_BOOKING_WEEKDAYS_POST  = {0}
+# AUDITORIA etapa 5 (decision del autor): el agente trabaja de lunes a viernes, tanto en 1ra consulta como en post-consulta
+AGENT_BOOKING_WEEKDAYS_FIRST = {0,1,2,3,4}
+AGENT_BOOKING_WEEKDAYS_POST  = {0,1,2,3,4}
 
 # ========================
 # Estructuras
