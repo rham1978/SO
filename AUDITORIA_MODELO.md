@@ -14,7 +14,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 1 | Llegadas, rechazo APS, prioridad, endometriosis | `daily_arrivals`, `arrival_at` | ✔ |
 | 2 | Lista inicial sembrada (primera consulta y post-consulta) | `_seed_backlog`, `_seed_post_backlog` | ◐ |
 | 3 | Reconversión, revisión de matrona, ajuste local, ruta de exámenes previos (20 %) | `reconversion_pipeline`, `special_prefirst_route` | ◐ |
-| 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ☐ |
+| 4 | Publicación de agenda y cupos de primera consulta | `weekly_pre_publish_loop`, `_book_first_consult_slot` | ✔ |
 | 5 | Contacto y agendamiento por el agente UGD | `agent_dispatcher_first` | ☐ |
 | 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ☐ |
 | 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ☐ |
@@ -43,7 +43,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 0 | Feriados: el modelo original no tenía. Decisión del autor: solo Semana Santa, Fiestas Patrias y fin de año; atención de lunes a viernes. | Corregido | Cerrado: solo Semana Santa, Fiestas Patrias y fin de año; lunes a viernes |
 | 0 | Matrona trabaja 08–15 (7 h) y UGD 08–16 (8 h). El autor confirma que tienen horarios distintos; se mantienen esos valores El autor confirmó: matrona 08–15, UGD 08–16. | Dato | Cerrado |
 | 0 | Un solo generador aleatorio por réplica: al cambiar la configuración cambian todos los sorteos posteriores; no hay números aleatorios comunes entre configuraciones. | Diseño | Declarar; comparar con réplicas independientes |
-| 0 | (pendiente de confirmar) La agenda se publica 5 días hábiles antes: en la práctica, el lunes a las 16:00 de la semana previa (una semana antes). | Parámetro | Confirmar con el servicio |
+| 0 | Cerrado (autor): la agenda se publica 5 días hábiles antes: en la práctica, el lunes a las 16:00 de la semana previa (una semana antes). | Parámetro | Confirmar con el servicio |
 | 1 | **Llegadas en fines de semana.** Los datos reales (CMI, consulta nueva, ene–sep 2025: 714 ingresos) casi no tienen ingresos sábado/domingo (11 de 714). El modelo sortea llegadas los 7 días con parámetros ajustados por día hábil (real 3,62 por día hábil; modelo 3,57). Resultado: 25 pacientes/semana en el modelo contra 18,3 reales (+37 %). | Error probable | Sortear solo lunes a viernes (por confirmar con el autor) |
 | 1 | Prioridad de las llegadas: datos 74 % alta / 25 % media / 0,3 % baja; modelo 65 % / 35 % / 0,005 %. | Parámetro | Cerrado: el autor mantiene 65/35/0,005 del modelo (diferencia con los datos declarada) |
 | 1 | Los ingresos reales se concentran en lunes y martes (4,6 y 4,3 por día) frente a 2,9–3,2 el resto de la semana. El modelo usa la misma tasa todos los días. | Diseño | Evaluar (efecto pequeño) |
@@ -56,6 +56,8 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 2 | Lista de control inicial: el Excel (consulta repetida, CMI, al 30-sep-2025) tiene 811 pacientes en lista con prioridad 71,8 % alta / 26,1 % media / 2,1 % baja; el modelo siembra 700 con 72/26/2 (mismas proporciones). Los 200 pre-quirúrgicos y 170 en espera de cirugía no se pueden verificar con el Excel (no hay filas de cirugía de CMI); el autor indica que son cifras aproximadas del hospital. | Dato | Cerrado: se deja 700 (dato entregado por el hospital); 200 y 170 declarados como aproximados |
 | 2 | La prioridad de los 1.070 se aplica con las mismas proporciones (72/26/2) a las tres rutas, sorteada al azar (≈770 alta, 278 media, 21 baja). | Supuesto | Cerrado: prioridad 72/26/2 para los 1.070 (el autor revierte el cambio a 65/35/0,005) |
 | 3 | Proceso real descrito por el autor: una sola fila de espera; de ahí se selecciona quién entra a reconversión por prioridad y luego antigüedad. En el modelo todos entran a reconversión de inmediato (capacidad 3 × 5 min, ~288 por día); la regla prioridad+antigüedad se aplica después, al elegir a quién contactar y agendar (`pick_patient_first`). Dentro de reconversión el orden entre iguales es por orden de creación, no por antigüedad. | Diseño | Cerrado: reconversión no es cuello de botella; los pacientes avanzan hasta que hay cupo y ahí rige prioridad y antigüedad. El modelo ya funciona así. |
+| 4 | El incumbente sortea los cupos semanales de primera consulta con una gamma (media ≈15, desv. ≈5); los algoritmos usan un número fijo (variable `horas_especialista_1ra`, en realidad cupos de 20 min, no horas). | Diseño | Cerrado (autor): se mantiene así; declarar la diferencia en el paper |
+| 4 | El nombre `horas_especialista_1ra` es engañoso: son cupos por semana. | Nomenclatura | Renombrar en el paper |
 
 ## Pruebas transversales planeadas
 
@@ -73,4 +75,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Confirmado por el autor (etapa 0):** horarios matrona 08–15 y UGD 08–16; feriados solo Semana Santa, Fiestas Patrias y fin de año; atención de lunes a viernes.
 **Decisiones, etapas 2–3 (autor):** reconversión no es cuello de botella (sin cambio en el código); los 1.070 pacientes de la lista inicial post-consulta mantienen prioridad 72/26/2 (valor original; se probó 65/35/0,005 y el autor lo revirtió); control inicial = 700 (dato del hospital).
 **Decisiones, etapa 1–2 (autor):** lista inicial = 388; exámenes previos a la primera consulta = 20 %; días ya esperados de la lista inicial recalibrados con el Excel (aplicado en `simulador_corregido/`). Prioridad de llegadas 65/35/0,005 sin cambio.
+**Decisiones, etapa 4 (autor):** el incumbente conserva la distribución gamma de cupos semanales; los algoritmos usan valores fijos; duración de consulta 20 min; reparto por día (9/41/19/15/16 %) correcto; publicación con 5 días hábiles de anticipación en el incumbente, y la variable `dias_publicacion` busca aumentarla porque más días para agendar mejoran la asignación. Sin cambios de código.
 (las decisiones se registran etapa a etapa con el autor)
