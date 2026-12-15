@@ -2711,6 +2711,22 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
     res["n_pacientes_total"]      = len(w_all)
     res["n_abiertos_cierre"]      = n_open
     res["n_salidas_sin_atencion"] = int(k.unreachable_removed)
+    # tiempo hasta la primera consulta (con censura), iniciales (388) vs nuevos; excluye la lista post-backlog (1070)
+    f_ini, f_new = [], []
+    for pid_, pat_ in model._pat_by_pid.items():
+        if model.post_start_time.get(pid_) == 0.0:
+            continue
+        tr_ = model.patient_trace.get(pid_) or {}
+        t_att = tr_.get("first_attended_at")
+        end_ = float(t_att) if t_att is not None else float(model.exit_time.get(pid_, H))
+        w_ = end_ - pat_.enqueued_at
+        (f_ini if pat_.enqueued_at < 0 else f_new).append(w_)
+    res["t_primera_inicial_days"] = mins_to_days(mean(f_ini))
+    res["t_primera_nuevos_days"]  = mins_to_days(mean(f_new))
+    res["n_primera_inicial"] = len(f_ini); res["n_primera_nuevos"] = len(f_new)
+    # pacientes atendidos (segundo objetivo del frente de Pareto): pacientes distintos con primera consulta atendida
+    res["pacientes_atendidos"] = int(k.attended)
+    res["pacientes_circuito_completo"] = int(len(k.total_time_full_all) - k.unreachable_removed)
 
     agent_work_total = (total_agent_minutes_until(cfg.sim_time_min, AGENT_BOOKING_WEEKDAYS_FIRST, cfg)
                         if cfg.agent_limit_to_weekdays
