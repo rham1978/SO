@@ -1434,11 +1434,12 @@ class ClinicModelAdjusted(ClinicModelBase):
             tr2['first_done_at'] = float(t_first_end)
 
         if patient.pid in self._special_dx_pids:
-            self.kpis.post_route_counts['quir'] += 1
+            # AUDITORIA etapa 7 (autor): diagnostico especial -> ruta pre-quirurgica y luego quirurgica
+            self.kpis.post_route_counts['preq'] += 1
             if tr2:
-                tr2['post_route'] = 'quir'
-            self._set_patient_state(patient.pid, 'waiting_surgery')
-            self.env.process(self.route_quir(patient, from_preq=False))
+                tr2['post_route'] = 'preq'
+            self._set_patient_state(patient.pid, 'post_preq_route')
+            self.env.process(self.route_preq(patient))
             return
 
         r = self.rng.random()
@@ -2047,6 +2048,16 @@ class ClinicModelAdjusted(ClinicModelBase):
                     self._resolve_done_event(need, 'dropped')
                     return
                 ready = us_t + self.cfg.ugd_us_duration_min
+                # AUDITORIA etapa 7: la consulta vacia tambien debe rebookear el laboratorio faltante
+                if need.requires_labs:
+                    lab_t = yield self.env.process(self._book_from_pool(
+                        self.ugd_lab_slots, self.ugd_lab_lock,
+                        not_before=self.env.now + self.cfg.ugd_lab_lead_days * 24 * 60,
+                        waitslot_key='ugd_lab_lead', pid=need.patient.pid))
+                    if lab_t is None:
+                        self._resolve_done_event(need, 'dropped')
+                        return
+                    ready = max(ready, lab_t + self.cfg.ugd_lab_duration_min)
                 if need.rebooks_left > 0:
                     new_need = PostNeed(
                         nid=next(self._post_need_id), patient=need.patient,
