@@ -19,7 +19,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 6 | Día de la cita: cupo sin usar, CNU, bloqueo, consulta | `appointment_event_first` | ✔ |
 | 7 | Asignación de ruta tras la primera consulta | `start_post_consulta` | ✔ |
 | 8 | Exámenes (ecografía y laboratorio): publicación y reserva | `weekly_*_slots_loop`, `_book_from_pool` | ✔ |
-| 9 | Ruta de control | `route_control`, `agent_dispatcher_post_ugd`, `dispatcher_post_matrona`, `post_control_appointment_event` | ◐ |
+| 9 | Ruta de control | `route_control`, `agent_dispatcher_post_ugd`, `dispatcher_post_matrona`, `post_control_appointment_event` | ✔ |
 | 10 | Ruta pre-quirúrgica | `route_preq`, `preq_weekly_selector_loop` | ☐ |
 | 11 | Ruta quirúrgica, becado, control post-operatorio | `route_quir`, `_after_surgery`, `weekly_surgery_tokens_loop` | ◐ |
 | 12 | Cierre, alta y definición de KPI | `_complete_post`, `run_once` | ◐ |
@@ -83,6 +83,7 @@ Estados: ☐ pendiente · ◐ revisada, con hallazgos abiertos · ✔ cerrada co
 | 9 | Contactabilidad en control UGD: los intentos fallidos se acumulaban por toda la vida del paciente. | Error | Corregido: se reinician al lograr contacto (por cada cita) |
 | 9 | Bloqueo de control (mismo tipo que en primera consulta, confirmado por el autor: el médico cancela el cupo, el cupo se pierde y el paciente reagenda desde la siguiente publicación): 34 %; reagenda desde la siguiente publicación, hasta 3 veces (decisión del autor; antes 5, `max_control_rebooks=3`); luego el paciente sale del sistema como 'completado' sin atención (entra al ATS). Consulta vacía: hasta 2 repeticiones. No hay ciclos infinitos. | Cerrado | El parámetro también rige las citas pre-quirúrgicas y mensuales |
 | 9 | `nsp_matrona_p = 0,09`: se aplicaba a toda cita posterior a la primera consulta (control UGD, mensual, pre-quirúrgica). El autor indica que significa que el paciente no se presentó cuando requería atención de matrona. | Error | Corregido: solo se aplica cuando la atención es de matrona (`need.source == 'matrona'`) |
+| 9 | Endometriosis: el modelo daba una sola consulta mensual y el paciente salía. | Omisión | Corregido (autor): consulta a los 30 días y luego 2 consultas de seguimiento cada 6 meses (`endo_followup_repeats=2`, `endo_followup_gap_days=182`); el circuito se cuenta como completado al asistir a la consulta de 30 días (no perjudica el ATS); las consultas siguientes ocupan cupos de control; el bloqueo y la no presentación se aplican a todas las consultas mensuales y de seguimiento. Medido en 52 semanas (4 semillas): 31 consultas de seguimiento por año (≈0,6 por semana), utilización de los cupos de control 70,5 %. |
 
 ## Pruebas transversales planeadas
 
@@ -112,4 +113,5 @@ Etapa 1, datos reales: archivo `Informe.ListaEspera septiembre` (101.603 filas d
 **Decisiones, etapa 8 (autor, matrona y agenda):** ecografía de matrona plazo 2 semanas y 25 cupos por semana; laboratorio plazo 2 días; agenda anticipada con prioridad y antigüedad.
 **Decisiones, etapa 8 (autor, cierre):** horizonte de publicación de exámenes = 4 semanas (recurso que el servicio maneja); ecografía de UGD sin plazo mínimo (solo la disponibilidad de cupos); el flujo ecografía → laboratorio → control queda como está.
 **Decisión, etapa 7 (autor):** tras la primera consulta el 10 % recibe el alta y el 90 % pasa a post primera consulta. (El autor retira lo dicho antes sobre pasar a pre-quirúrgica tras el control: el control termina en alta o seguimiento mensual, sin cambio.)
+**Decisiones, etapa 9 (autor):** bloqueo igual que en primera consulta; no presentación cuando se requiere matrona (y en las consultas de seguimiento); 3 reagendamientos máximos; control de endometriosis a los 30 días y luego 2 consultas cada 6 meses; el circuito cuenta como completado al asistir a la consulta de 30 días.
 (las decisiones se registran etapa a etapa con el autor)

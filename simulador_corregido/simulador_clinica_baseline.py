@@ -315,6 +315,9 @@ class SimConfig:
     empty_control_p_ugd:       float = 0.3
     max_control_rebooks:       int   = 3   # AUDITORIA etapa 9 (autor): 3 intentos; luego sale del sistema
     max_empty_control_repeats: int   = 2
+    # AUDITORIA etapa 9 (autor): endometriosis: tras la consulta a los 30 dias, 2 consultas de seguimiento cada 6 meses
+    endo_followup_repeats:     int   = 2
+    endo_followup_gap_days:    float = 182.0
 
     # Ecografías y labs
     ugd_us_per_week:    int   = 25
@@ -1821,7 +1824,28 @@ class ClinicModelAdjusted(ClinicModelBase):
         if outcome != 'attended':
             self._complete_post(patient)
             return
+        # AUDITORIA etapa 9 (autor): el paciente queda como circuito completado al entrar al seguimiento
+        # cronico (primera consulta mensual); luego consultas cada 6 meses, 2 veces (consumen cupos, no cuentan como circuito)
         self._complete_post(patient)
+        self.env.process(self._endo_followups(patient, self.env.now))
+
+    def _endo_followups(self, patient, t_prev):
+        for _ in range(int(self.cfg.endo_followup_repeats)):
+            done = self.env.event()
+            need = PostNeed(
+                nid=next(self._post_need_id), patient=patient,
+                not_before=t_prev + self.cfg.endo_followup_gap_days * 24 * 60,
+                source='ugd', kind='monthly',
+                requires_labs=False, requires_us=False,
+                empty_repeat_left=0, rebooks_left=self.cfg.max_control_rebooks,
+                queue_priority=patient.priority, done_event=done,
+            )
+            self._enqueue_need(need)
+            outcome = yield done
+            if outcome != 'attended':
+                return
+            self.kpis.endo_followups = getattr(self.kpis, 'endo_followups', 0) + 1
+            t_prev = self.env.now
 
     def _complete_post(self, patient):
         if patient.pid not in self.post_in_process:
@@ -2055,7 +2079,7 @@ class ClinicModelAdjusted(ClinicModelBase):
             return
 
         # AUDITORIA etapa 9 (autor): no presentacion solo cuando la atencion es de matrona
-        if need.source == 'matrona' and self.rng.random() < self.cfg.nsp_matrona_p:
+        if (need.source == 'matrona' or need.kind == 'monthly') and self.rng.random() < self.cfg.nsp_matrona_p:
             self.kpis.post_control_nsp += 1
             self._mark_active_non_surgery(need.patient.pid, True)
             try:
