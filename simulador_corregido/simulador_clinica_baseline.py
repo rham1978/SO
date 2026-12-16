@@ -317,7 +317,7 @@ class SimConfig:
     max_empty_control_repeats: int   = 2
     # AUDITORIA etapa 9 (autor): endometriosis: tras la consulta a los 30 dias, 2 consultas de seguimiento cada 6 meses
     endo_followup_repeats:     int   = 2
-    first_pick_rule: str = 'prioridad_azar'   # 'prioridad_antiguedad' | 'prioridad_azar' | 'observada_excel'
+    first_pick_rule: str = 'observada_excel'   # 'prioridad_antiguedad' | 'prioridad_azar' | 'observada_excel'
     first_pick_recent_p:       float = 0.20   # prob. de que el agendador tome al paciente mas reciente
     first_pick_high_weight:    float = 3.3    # peso de prioridad alta vs media en la eleccion al azar
     # AUDITORIA etapa 12: controles adicionales por paciente (escenarios de incertidumbre). 0.0 = un control y alta (actual);
