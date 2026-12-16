@@ -11,6 +11,7 @@ Estado al 16-dic-2026 (actualizado tras la auditoría y la actualización de los
 | `SIMULADOR_CONGELADO.json`, `verificar_simulador.py` | Versión fija del simulador (0f61a67, ANTERIOR a la auditoría) con hash | pendiente: congelar el corregido |
 | `simulador_ifors2026/` | Simulador exacto de IFORS (a47ef13), referencia | listo |
 | `puntos_iniciales.py`, `correr_multistart.py` | ASTRO-DF y SPSA con punto de partida distinto por seed (secuencia de Sobol) | actualizado, pruebas de humo OK; sin correr el experimento |
+| `correr_plan_hcms.py` | Orquestador del benchmark HCMS (7 métodos, presupuesto de réplicas reales, μ por argumento, `--dry_run` con estimado de tiempo) | listo; prueba de humo OK; sin correr el experimento |
 | `parchar_hcms.py` | Aplica variables, rangos y objetivo HCMS a los módulos | listo |
 | `correr_astrodf_rs.py`, `benchmark_riguroso.py` | Flujo IFORS original (centro del espacio, sin λ) | no usar para el plan nuevo |
 | `paper_hcms.tex` | Paper en revisión | ver sección 4 |
@@ -52,9 +53,9 @@ Falta (bloquea el benchmark):
 1. `python verificar_simulador.py` en la máquina de Pelluhue (debe decir OK; antes hay que congelar el simulador corregido).
 2. `pip install -r requirements_analisis.txt` (SMAC-RF exige scikit-learn 1.6.1).
 3. Prueba de humo: `python correr_multistart.py --solo_puntos --n_seeds 3`.
-4. Piloto de μ (bloque B del plan): `python modulo_comparativa_caja_negra.py --modulos M7 --mu <valor> ...` o el runner del harness.
+4. Piloto de μ (bloque B del plan): `python correr_plan_hcms.py --metodos M7 --n_seeds 3 --mu <valor> --n_cores <N> --out pipeline_out/piloto` para cada μ de la grilla (0,05; 0,1; 0,25; 0,5; 1; 2). Estimado: `--dry_run`.
 5. Líneas base y 2×2 (bloque A), luego bloques C1, C2, C3.
-6. Multi-start de ASTRO-DF y SPSA: `python correr_multistart.py --modulos M11 M13 --n_seeds 5 --n_cores <N>`.
+6. Benchmark principal: `python correr_plan_hcms.py --metodos M4 M4RF M7 M8 M10 M11 M13 --n_seeds 15 --mu <μ*> --n_cores <N> --out pipeline_out/plan_hcms` (ASTRO-DF y SPSA parten de puntos distintos por seed, secuencia de Sobol).
 
 ## 6. Qué registrar en cada corrida
 

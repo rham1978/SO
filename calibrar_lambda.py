@@ -100,7 +100,7 @@ def _vector_a_cfg(x: np.ndarray):
     cfg.ugd_lab_per_week             = int(vals["cupos_laboratorio_ugd"])
     cfg.mat_us_per_week              = int(vals["cupos_ecografia_matrona"])
     cfg.ugd_us_per_week              = int(vals["cupos_ecografia_ugd"])
-    cfg.publish_lead_workdays        = int(vals["cupos_laboratorio_matrona"])
+    cfg.mat_lab_per_week             = int(vals["cupos_laboratorio_matrona"])
     cfg.blocked_pct                  = float(vals["pct_bloqueo_1ra"])
     cfg.empty_control_p_ugd          = float(vals["pct_consultas_vacias"])
     cfg.matrona_capacity             = int(vals["num_matronas"])

@@ -117,7 +117,11 @@ Por corrida (método, seed), con 300 réplicas: ≈ 10 min de simulación + reev
 | E. Persistencia 3 años (3 políticas × 20 réplicas) | — | 0,7 |
 | **Total** | | **≈ 59 h-núcleo** |
 
-Tiempo real = total / núcleos: 4 núcleos ≈ 15 h; 8 núcleos ≈ 7,5 h; 16 núcleos ≈ 3,7 h (agregar 25 % de margen). La corrida es reanudable (JSON por corrida). Las cifras de ASTRO-DF y SPSA multi-start se actualizan tras la prueba de humo.
+Tiempo real = total / núcleos: 4 núcleos ≈ 15 h; 8 núcleos ≈ 7,5 h; 16 núcleos ≈ 3,7 h (agregar 25 % de margen). La corrida es reanudable (JSON por corrida). Orquestador: `correr_plan_hcms.py` (7 métodos, mismo presupuesto de réplicas reales, μ por argumento, reevaluación con 50 réplicas, JSON por corrida reanudable; `--dry_run` imprime este estimado). Medido en pruebas de humo (1 seed, presupuesto reducido): los 7 métodos corren de principio a fin.
+
+ASTRO-DF (medido): el muestreo adaptativo gasta ≈ 75 réplicas por iteración (13 puntos × ≈ 6 réplicas) más ≈ 5 de la evaluación inicial; con 300 réplicas completa ≈ 3 iteraciones (≈ 230 réplicas, no inicia una iteración que exceda el presupuesto). Es una limitación de ASTRO-DF en 12 dimensiones con presupuesto de 300 y debe declararse en el paper. Conteo de réplicas: archivo contador (`HCMS_COUNT_FILE`, un byte por `run_once`); en ASTRO-DF se usa el mayor entre ese conteo y el interno (`reps_total`).
+
+Estimación por método con el orquestador (15 seeds, 300 réplicas + 50 de reevaluación; `--dry_run`): SMAC-GP 3,8 h-núcleo; SMAC-RF 4,4; SMAC-SK 4,1; SK-Adaptive 4,1; SK-KGCP 4,4; ASTRO-DF 3,0; SPSA 3,8 (total 27,5 h-núcleo por valor de μ).
 
 ## 8. Orden de ejecución
 

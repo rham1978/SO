@@ -34,7 +34,7 @@ def aplicar_incumbente(cfg, inc):
     cfg.ugd_lab_per_week             = int(round(inc["cupos_laboratorio_ugd"]))
     cfg.mat_us_per_week              = int(round(inc["cupos_ecografia_matrona"]))
     cfg.ugd_us_per_week              = int(round(inc["cupos_ecografia_ugd"]))
-    cfg.publish_lead_workdays        = int(round(inc["cupos_laboratorio_matrona"]))
+    cfg.mat_lab_per_week             = int(round(inc["cupos_laboratorio_matrona"]))
     cfg.blocked_pct                  = float(inc["pct_bloqueo_1ra"])
     cfg.empty_control_p_ugd          = float(inc["pct_consultas_vacias"])
     cfg.matrona_capacity             = int(round(inc["num_matronas"]))
@@ -298,7 +298,7 @@ _F2V_DEC = {
     "ugd_lab_per_week": "cupos_laboratorio_ugd",
     "mat_us_per_week": "cupos_ecografia_matrona",
     "ugd_us_per_week": "cupos_ecografia_ugd",
-    "publish_lead_workdays": "cupos_laboratorio_matrona",
+    "mat_lab_per_week": "cupos_laboratorio_matrona",
     "matrona_capacity": "num_matronas",
     "agent_capacity": "num_agentes_ugd",
     "blocked_pct": "pct_bloqueo_1ra",

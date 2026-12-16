@@ -2714,6 +2714,11 @@ def indice_recursos(cfg) -> float:
 
 
 def run_once(seed_offset=0, cfg: SimConfig = None):
+    import os as _osc
+    _cf = _osc.environ.get('HCMS_COUNT_FILE')   # HCMS: contador de replicas reales (un byte por llamada; append atomico)
+    if _cf:
+        with open(_cf, 'ab') as _f:
+            _f.write(b'1')
     cfg = cfg or CFG
     rng = np.random.RandomState(cfg.random_seed_base + seed_offset)
     random.seed(cfg.random_seed_base + seed_offset)
