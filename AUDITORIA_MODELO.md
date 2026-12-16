@@ -247,3 +247,7 @@ Controles: el usuario indica que la distribución actual (3.5 + 26.8·Beta(0.945
 ## Decisión (usuario): período completo ene–sep 2025 para ambas distribuciones de cupos
 Tabla de consulta nueva entregada por el usuario (sem 1–39): media 14.1, sd 9.7 (jul–sep 19.9) — coincide con mi cálculo. `gamma_shape`=1.97, `gamma_scale`=6.92 (media 14.1, sd 9.7). Controles sin cambio (media 39.5, sd 20.5 vs tabla 41.5, 26.6).
 Revalidación jul–sep (lista real al 30-jun, 2 bloques x 60 semillas): atendidos 103 y 110 (real 148, −30 %); espera media 91/mediana 79–83 (88/64); MW todos p=0.91 y 0.85, >30 d p=0.10/0.08, >60 d p=0.41/0.38; KS 0.12–0.13. La FORMA de las esperas pasa, pero el volumen de atendidos queda 30 % bajo el real de jul–sep (con cupos jul–sep 19.9 daba 143–154). Limitación: el modelo con cupos del período completo reproduce el nivel anual, no el de jul–sep.
+
+## Propuesta del usuario: dos distribuciones de cupos de primera consulta (1ª y 2ª parte del año) — prueba
+Tabla: ene–jun (sem 1–26) media 11.1 sd 7.5 → Gamma shape 2.01, escala 5.27; jul–sep (sem 27–39) media 19.9 sd 11.2 → shape 3.00, escala 6.47.
+Ene–jun (lista vacía, 26 sem, 30 semillas, cupos ene–jun): real 136 atendidos, espera 41/38/71 (media/med/p90) vs modelo 165 atendidos, 33/19/85; MW p<0.001, KS 0.28 → NO pasa (el hospital usó menos de lo que dicen los cupos: arranque del servicio, 5.2 atendidos/sem vs 6.3 del modelo). Jul–sep con cupos 19.9: atendidos 143–154 (real 148), MW p=0.70 → pasa.
