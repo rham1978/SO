@@ -4,14 +4,16 @@ Todo se ejecuta en una terminal. El simulador no lee archivos de datos: **no cop
 
 ## 1. Instalar (una vez, ~10 min)
 
+**Opción A — sin GitHub (el caso de Pelluhue):** copia el archivo `paquete_pelluhue.tar.gz` (≈ 0,7 MB, solo código; sin datos de pacientes) por pendrive, correo o Drive, y en la terminal:
 ```bash
-sudo apt update && sudo apt install -y git python3-venv python3-pip tmux
-git clone https://github.com/rham1978/SO.git && cd SO
-git checkout claude/sharp-goldberg-cd7nws        # rama con todo el trabajo (o su merge a main)
+sudo apt update && sudo apt install -y python3-venv python3-pip tmux
+tar xzf paquete_pelluhue.tar.gz && cd SO
 python3 -m venv .venv && source .venv/bin/activate
 pip install --upgrade pip && pip install -r requirements_analisis.txt
 ```
-Si el repositorio es privado, `git clone` pedirá usuario y un token de GitHub (no la contraseña).
+Solo necesita internet para instalar las librerías de Python (`pip`) y los paquetes de `apt`.
+
+**Opción B — con GitHub:** `git clone https://github.com/rham1978/SO.git && cd SO && git checkout claude/sharp-goldberg-cd7nws` y luego los mismos comandos de entorno (venv y pip). Si el repositorio es privado, pedirá un token en lugar de la contraseña.
 
 ## 2. Verificar el simulador congelado
 
