@@ -53,7 +53,7 @@ Falta (bloquea el benchmark):
 1. `python verificar_simulador.py` en la máquina de Pelluhue (debe decir OK; antes hay que congelar el simulador corregido).
 2. `pip install -r requirements_analisis.txt` (SMAC-RF exige scikit-learn 1.6.1).
 3. Prueba de humo: `python correr_multistart.py --solo_puntos --n_seeds 3`.
-4. Piloto de μ (bloque B del plan): `python correr_plan_hcms.py --metodos M7 --n_seeds 3 --mu <valor> --n_cores <N> --out pipeline_out/piloto` para cada μ de la grilla (0,05; 0,1; 0,25; 0,5; 1; 2). Estimado: `--dry_run`.
+4. Piloto de μ (bloque B del plan): `python correr_plan_hcms.py --metodos M7 --n_seeds 3 --mu <valor> --n_cores <N> --out pipeline_out/piloto` para cada μ de la grilla (0,1; 0,15; 0,25; 0,5; 0,75; 1; μ* = 0,25 decidido). Estimado: `--dry_run`.
 5. Líneas base y 2×2 (bloque A), luego bloques C1, C2, C3.
 6. Benchmark principal: `python correr_plan_hcms.py --metodos M4 M4RF M7 M8 M10 M11 M13 --n_seeds 15 --mu <μ*> --n_cores <N> --out pipeline_out/plan_hcms` (ASTRO-DF y SPSA parten de puntos distintos por seed, secuencia de Sobol).
 

@@ -138,7 +138,7 @@ Cerrado: lista inicial (416, datos del autor), 20 % de exámenes previos, 12 var
 
 Abierto (decide el autor):
 - **Congelar `simulador_corregido/`** (nuevo hash en `SIMULADOR_CONGELADO.json`, y `verificar_simulador.py` apuntando a él). Hoy `verificar_simulador.py` comprueba el simulador de la raíz (0f61a67), que ya no es el que importan los módulos.
-- μ* (tras el piloto) y la grilla de μ.
+- ~~μ* y grilla de μ~~ → DECIDIDO (§10.1); queda el piloto de confirmación.
 - Margen de no inferioridad δ (con el centro).
 - Mínimo histórico de las tasas administrativas.
 - Núcleos disponibles en la máquina de Pelluhue (determina el tiempo real).
@@ -162,3 +162,10 @@ Curva ATS–C validada (ATS del incumbente = 308,0):
 Lectura: (i) incluso sin recursos adicionales (C ≈ 1,01) el ATS baja 11,9 %, por las variables sin costo (bloqueos, consultas vacías, contactabilidad); (ii) la pendiente cae de ≈ 270 días por unidad de C (μ ≈ 0,9) entre C = 1,01 y 1,09 a ≈ 125 (μ ≈ 0,4) entre 1,14 y 1,23, y a < 40 (μ < 0,13) sobre 1,35; (iii) con μ = 0,25 se obtiene el 81 % de la mejora máxima con +23 % de recursos; bajar a μ = 0,15 agrega solo 1 punto porcentual por +12 % de recursos. **Codo ≈ μ = 0,25.**
 
 Propuesta (el autor aprobó el criterio del codo): μ* = 0,25; μ bajo = 0,1 y μ alto = 0,5 para la sensibilidad. La grilla {0,05; 0,1; 0,25; 0,5; 1; 2} tiene redundancia: μ ≤ 0,10 da el mismo óptimo (C = 1,42) y μ ≥ 1 también (C = 1,01); se propone {0,1; 0,15; 0,25; 0,5; 0,75; 1}. Pendiente: confirmar con el piloto de SMAC-SK (3 seeds).
+
+### 10.1 Decisión (autor, 2026-12-16)
+
+- **Objetivo de optimización:** J = ATS_pen + μ·ATS_REF·(C−1), con **μ\* = 0,25**; sensibilidad con μ = 0,1 y 0,5; grilla {0,1; 0,15; 0,25; 0,5; 0,75; 1}.
+- **Biobjetivo:** no se optimiza ATS vs pacientes atendidos (mejoran juntos a lo largo de la frontera: circuito estricto 1176→1829 mientras el ATS baja 271→213, y sin C el óptimo sería gastar todo el rango). El frente de Pareto es ATS–C, obtenido con el barrido de μ; los pacientes atendidos (circuito estricto) y las salidas sin atención se reportan a lo largo de la frontera como resultado secundario.
+- **Chequeo ε:** ATS mínimo sujeto a C ≤ 1,23 debe coincidir con el óptimo de μ = 0,25.
+- **Limitaciones a declarar:** C pondera los 8 recursos por igual (no es costo monetario; sensibilidad con otra ponderación); el codo es un criterio; frontera estimada con GP (R² = 0,993) y validada con 20 réplicas.
