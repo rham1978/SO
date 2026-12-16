@@ -317,7 +317,7 @@ class SimConfig:
     max_empty_control_repeats: int   = 2
     # AUDITORIA etapa 9 (autor): endometriosis: tras la consulta a los 30 dias, 2 consultas de seguimiento cada 6 meses
     endo_followup_repeats:     int   = 2
-    first_pick_random_in_priority: bool = True   # False = el mas antiguo primero (regla original)
+    first_pick_rule: str = 'prioridad_azar'   # 'prioridad_antiguedad' | 'prioridad_azar' | 'observada_excel'
     first_pick_recent_p:       float = 0.20   # prob. de que el agendador tome al paciente mas reciente
     first_pick_high_weight:    float = 3.3    # peso de prioridad alta vs media en la eleccion al azar
     # AUDITORIA etapa 12: controles adicionales por paciente (escenarios de incertidumbre). 0.0 = un control y alta (actual);
@@ -1216,17 +1216,21 @@ class ClinicModelAdjusted(ClinicModelBase):
             self.env.process(self.confirmation_lead_first(booking))
 
     def pick_patient_first(self):
+        """Regla de seleccion de primera consulta (cfg.first_pick_rule):
+        'prioridad_antiguedad': prioridad estricta y dentro de ella el mas antiguo (regla original IFORS)
+        'prioridad_azar'      : prioridad estricta y dentro de ella al azar
+        'observada_excel'     : reproduce el comportamiento observado en el Excel (jul-sep 2025): preferencia ponderada por
+                                prioridad alta + sesgo del agendador hacia el paciente mas reciente (validada, Mann-Whitney p=0.78)"""
         now = self.env.now
-        if not self.cfg.first_pick_random_in_priority:
-            # regla original: prioridad y luego el mas antiguo
+        rule = self.cfg.first_pick_rule
+        if rule in ('prioridad_antiguedad', 'prioridad_azar'):
             for q in (self.wait_high, self.wait_mid, self.wait_low):
                 cand = [p for p in q if self.requeue_not_before.get(p.pid, 0.0) <= now]
                 if cand:
+                    if rule == 'prioridad_azar':
+                        return cand[int(self.rng.randint(len(cand)))]
                     return max(cand, key=lambda p: (now - p.enqueued_at))
             return None
-        # AUDITORIA etapa 12 (validado con el Excel, jul-sep 2025): quien agenda (a) con prob. first_pick_recent_p toma
-        # al paciente MAS RECIENTE elegible (vicio del agendador, genera las esperas cortas) y (b) en el resto elige al azar
-        # con mayor peso para prioridad alta (first_pick_high_weight)
         cand = []; w = []
         for q, wt in ((self.wait_high, self.cfg.first_pick_high_weight), (self.wait_mid, 1.0), (self.wait_low, 1.0)):
             for p in q:
