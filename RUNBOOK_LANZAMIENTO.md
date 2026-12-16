@@ -36,7 +36,6 @@ Pendiente:
 
 - Margen de no inferioridad δ (propuesta: 5 días).
 - Tasa administrativa mínima aceptable (hoy el rango llega a 0,05 en los bloqueos; si no hay mínimo histórico, declararlo como limitación).
-- Revisar si `special_dx_share` (20 % en el código; el autor indicó 30 %) quedó resuelto en la auditoría.
 - Confirmar en Pelluhue: 20 hilos (i9-10900K, 10 núcleos físicos); se usan 16 procesos.
 
 ## 4. Paper: pendientes que no dependen de cómputo
