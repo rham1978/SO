@@ -272,3 +272,26 @@ Efecto 52 sem (4 semillas): ATS completados 290 → 259; atenciones 1426 → 131
 Pendientes: recalcular el índice de recursos C(x) y repetir sensibilidad: dependen del diseño final de variables de decisión (se hacen al actualizar los módulos de optimización). Validación contra septiembre 2025 hecha en las etapas de primera consulta.
 
 ## Decisión (usuario: "si"): se acepta que el seguimiento de endometriosis a 6 meses casi no ocurra en el año simulado (18 → 1 consultas/año por la nueva regla de selección de controles); consume <0.4 cupos/semana y no cambia ATS ni lista de espera. Se documenta como limitación.
+
+## Etapa 12: variables de decisión (decisión del autor)
+
+13 variables (antes 12):
+
+| # | Variable | Incumbente | Rango |
+|---|---|---|---|
+| 1 | cupos_1ra_semana (antes horas_especialista_1ra) | Gamma, media 19,9 | 10–40 |
+| 2 | cupos_control_semana (antes horas_control_post) | media 39,5 | 20–70 |
+| 3 | cupos_laboratorio_ugd | 54 | 20–100 |
+| 4 | cupos_laboratorio_matrona (NUEVA) | 25 | 10–50 (por confirmar) |
+| 5 | cupos_ecografia_matrona | 25 | 10–50 |
+| 6 | cupos_ecografia_ugd | 25 | 10–50 |
+| 7 | contactabilidad (reemplaza pct_no_contactabilidad) | 70 % | 70–85 % |
+| 8 | pct_bloqueo_1ra | 0,32 | 0,05–0,35 |
+| 9 | pct_bloqueo_post_control | 0,34 | 0,05–0,35 |
+| 10 | pct_consultas_vacias | 0,30 | 0,05–0,50 |
+| 11 | num_matronas | 1 | 1–2 |
+| 12 | num_agentes_ugd | 1 | 1–2 |
+
+- `dias_publicacion` se elimina: publicación fija en 5 días hábiles.
+- Fijos: cirugía 20/semana, espera CRS 60–90 d, control a 30 d, becado 4–6 d, llegadas, backlog 416, regla `prioridad_sesgo_nuevos`.
+- Pendiente: actualizar módulos optimizadores y `SIMULADOR_CONGELADO.json` (solo con confirmación del autor).
