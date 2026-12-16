@@ -59,8 +59,8 @@ def _correr_m13_ms(macro_seed: int) -> dict:
     import modulo13_spsa as m13
     import modulo_comparativa_caja_negra as comp
     n_reps = 5
-    # historia incluye x0; cada entrada = 2*n_reps réplicas => B réplicas = (max_iter+1)*2*n_reps
-    max_iter = max(1, base.B_SIM // (2 * n_reps) - 1)
+    # cada iteracion evalua x+, x- y el nuevo iterado (3 evaluaciones de n_reps) y x0 una vez: B = n_reps*(1 + 3*max_iter)
+    max_iter = max(1, (base.B_SIM // n_reps - 1) // 3)
     x0 = x0_dict(macro_seed, m13)
     log.info("M13 seed=%d x0=%s", macro_seed, x0)
     res = m13.optimizar_spsa(
@@ -71,10 +71,10 @@ def _correr_m13_ms(macro_seed: int) -> dict:
     return {
         "modulo": "M13", "costo_incumbente": float(res.costo_incumbente),
         "tiempo_seg": float(res.tiempo_seg),
-        "n_evaluaciones": len(hist) * 2 * n_reps,
+        "n_evaluaciones": (1 + 3 * (len(hist) - 1)) * n_reps,
         "incumbente": comp._incumbente_a_dict(res.incumbente),
         "historia_costos": hist,
-        "conv_eval": comp._convergencia_iterativa(hist, evals_por_iter=2 * n_reps),
+        "conv_eval": comp._convergencia_iterativa(hist, evals_por_iter=3 * n_reps),
         "conv_time": comp._tiempos_convergencia(hist),
         "seed": macro_seed, "x0": x0,
     }
