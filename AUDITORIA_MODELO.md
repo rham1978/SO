@@ -211,3 +211,7 @@ Resultado (60 semillas, lista real al 30-jun, cnu 0): atendidos 9.9/sem (real 11
 ## Regla de selección configurable (usuario: la prioridad es relevante; configurable si dentro de ella se toma al azar o por antigüedad)
 `first_pick_rule` ∈ {`prioridad_antiguedad` (original), `prioridad_azar` (defecto), `observada_excel` (peso 3.3 alta + sesgo q=0.20 hacia el más reciente, reproduce el Excel)}.
 Jul–sep, 30 semillas: prioridad_antiguedad → ≤30 d 0 %, media 145, MW p<0.0001, KS 0.67; prioridad_azar → ≤30 d 15 %, media 101/mediana 92, MW p=0.0003, KS 0.19; observada_excel → ≤30 d 29 %, media 87/mediana 72, MW p=0.91, KS 0.10 (atendidos alta 0.86; real 0.87). Con prioridad estricta casi todos los atendidos son de prioridad alta (0.99–1.00 vs 0.87 real).
+
+## Backlog inicial 388 → 416 (usuario)
+`backlog_low_n/mid_n/high_n` = 2/147/267 (suma 416; misma proporción de prioridades que la lista al 30-sep: 64 % alta, 35 % media, 0.5 % baja). Distribuciones de días sin cambio (validadas: MW p=0.165).
+Medición 52 sem (6 semillas, regla prioridad_azar): backlog previo 106 d; espera en sim hasta primera consulta de los iniciales 215 d; total iniciales 321 d; nuevos 135 d; iniciales atendidos 238 de 414; ATS con censura 301 d (antes 296); ATS completados 297 d; lista primera consulta al cierre 705.

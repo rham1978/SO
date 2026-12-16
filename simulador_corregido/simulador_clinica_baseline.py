@@ -219,8 +219,8 @@ class SimConfig:
 
     # Backlog inicial 1ra consulta
     backlog_low_n:  int = 2
-    backlog_mid_n:  int = 138
-    backlog_high_n: int = 248
+    backlog_mid_n:  int = 147
+    backlog_high_n: int = 267   # 2+147+267 = 416 pacientes al 30-sep (datos del usuario)
 
     # Backlog POST inicial
     seed_post_backlog_at_t0:    bool  = True
@@ -2757,7 +2757,7 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
     res["n_pacientes_total"]      = len(w_all)
     res["n_abiertos_cierre"]      = n_open
     res["n_salidas_sin_atencion"] = int(k.unreachable_removed)
-    # tiempo hasta la primera consulta (con censura), iniciales (388) vs nuevos; excluye la lista post-backlog (1070)
+    # tiempo hasta la primera consulta (con censura), iniciales (416) vs nuevos; excluye la lista post-backlog (1070)
     f_ini, f_new = [], []
     for pid_, pat_ in model._pat_by_pid.items():
         if model.post_start_time.get(pid_) == 0.0:
