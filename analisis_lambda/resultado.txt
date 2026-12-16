@@ -1,0 +1,30 @@
+GP CV: R2=0.993  RMSE=2.4 d (sd ATS=29.2)
+C en [0.98, 1.87]
+mu=0.00  C*=1.59  ATS_hat=220.0  (-28.6% vs 308)
+mu=0.02  C*=1.42  ATS_hat=220.9  (-28.3% vs 308)
+mu=0.05  C*=1.42  ATS_hat=220.9  (-28.3% vs 308)
+mu=0.10  C*=1.42  ATS_hat=220.9  (-28.3% vs 308)
+mu=0.15  C*=1.35  ATS_hat=223.2  (-27.5% vs 308)
+mu=0.25  C*=1.23  ATS_hat=230.6  (-25.1% vs 308)
+mu=0.35  C*=1.23  ATS_hat=230.6  (-25.1% vs 308)
+mu=0.50  C*=1.14  ATS_hat=242.0  (-21.4% vs 308)
+mu=0.75  C*=1.09  ATS_hat=251.8  (-18.2% vs 308)
+mu=1.00  C*=1.01  ATS_hat=273.0  (-11.4% vs 308)
+mu=1.50  C*=1.01  ATS_hat=273.0  (-11.4% vs 308)
+mu=2.00  C*=1.01  ATS_hat=273.0  (-11.4% vs 308)
+mu=4.00  C*=1.01  ATS_hat=273.0  (-11.4% vs 308)
+
+Validacion (20 replicas por punto, semillas distintas a las del diseno):
+mu=0.00  C=1.59  ATS_pen=213.0 +-0.5 (-30.8% vs 308)  circuito=1829  salidas=129  J_mu=213.0
+mu=0.02  C=1.42  ATS_pen=220.0 +-0.7 (-28.6% vs 308)  circuito=1791  salidas=62  J_mu=222.6
+mu=0.05  C=1.42  ATS_pen=220.0 +-0.7 (-28.6% vs 308)  circuito=1791  salidas=62  J_mu=226.5
+mu=0.10  C=1.42  ATS_pen=220.0 +-0.7 (-28.6% vs 308)  circuito=1791  salidas=62  J_mu=232.9
+mu=0.15  C=1.35  ATS_pen=228.3 +-0.6 (-25.9% vs 308)  circuito=1673  salidas=36  J_mu=244.3
+mu=0.25  C=1.23  ATS_pen=231.3 +-0.6 (-24.9% vs 308)  circuito=1576  salidas=111  J_mu=249.1
+mu=0.35  C=1.23  ATS_pen=231.3 +-0.6 (-24.9% vs 308)  circuito=1576  salidas=111  J_mu=256.2
+mu=0.50  C=1.14  ATS_pen=242.6 +-0.5 (-21.2% vs 308)  circuito=1365  salidas=16  J_mu=264.6
+mu=0.75  C=1.09  ATS_pen=249.7 +-0.6 (-18.9% vs 308)  circuito=1382  salidas=16  J_mu=271.4
+mu=1.00  C=1.01  ATS_pen=271.3 +-0.7 (-11.9% vs 308)  circuito=1176  salidas=8  J_mu=273.0
+mu=1.50  C=1.01  ATS_pen=271.3 +-0.7 (-11.9% vs 308)  circuito=1176  salidas=8  J_mu=273.9
+mu=2.00  C=1.01  ATS_pen=271.3 +-0.7 (-11.9% vs 308)  circuito=1176  salidas=8  J_mu=274.8
+mu=4.00  C=1.01  ATS_pen=271.3 +-0.7 (-11.9% vs 308)  circuito=1176  salidas=8  J_mu=278.3

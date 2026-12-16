@@ -143,3 +143,22 @@ Abierto (decide el autor):
 - Mínimo histórico de las tasas administrativas.
 - Núcleos disponibles en la máquina de Pelluhue (determina el tiempo real).
 - Validación del simulador corregido contra sept-2025 (ya hecha para primera consulta jul–sep; declarar limitaciones).
+
+## 10. Elección de μ (análisis `analisis_lambda/`)
+
+Método: diseño Sobol de 400 configuraciones × 3 réplicas (simulador congelado); GP sobre el ATS penalizado (validación cruzada 5 pliegues: R² = 0,993, RMSE = 2,4 días con sd del ATS = 29 días); para cada μ se busca la configuración que minimiza J_μ según el GP (32.768 candidatos Sobol) y se valida con 20 réplicas nuevas.
+
+Curva ATS–C validada (ATS del incumbente = 308,0):
+| μ | C | ATS penalizado | vs incumbente | Circuito estricto |
+|---|---|---|---|---|
+| 0 | 1,59 | 213,0 | −30,8 % | 1829 |
+| 0,02–0,10 | 1,42 | 220,0 | −28,6 % | 1791 |
+| 0,15 | 1,35 | 228,3 | −25,9 % | 1673 |
+| 0,25–0,35 | 1,23 | 231,3 | −24,9 % | 1576 |
+| 0,50 | 1,14 | 242,6 | −21,2 % | 1365 |
+| 0,75 | 1,09 | 249,7 | −18,9 % | 1382 |
+| ≥ 1 | 1,01 | 271,3 | −11,9 % | 1176 |
+
+Lectura: (i) incluso sin recursos adicionales (C ≈ 1,01) el ATS baja 11,9 %, por las variables sin costo (bloqueos, consultas vacías, contactabilidad); (ii) la pendiente cae de ≈ 270 días por unidad de C (μ ≈ 0,9) entre C = 1,01 y 1,09 a ≈ 125 (μ ≈ 0,4) entre 1,14 y 1,23, y a < 40 (μ < 0,13) sobre 1,35; (iii) con μ = 0,25 se obtiene el 81 % de la mejora máxima con +23 % de recursos; bajar a μ = 0,15 agrega solo 1 punto porcentual por +12 % de recursos. **Codo ≈ μ = 0,25.**
+
+Propuesta (el autor aprobó el criterio del codo): μ* = 0,25; μ bajo = 0,1 y μ alto = 0,5 para la sensibilidad. La grilla {0,05; 0,1; 0,25; 0,5; 1; 2} tiene redundancia: μ ≤ 0,10 da el mismo óptimo (C = 1,42) y μ ≥ 1 también (C = 1,01); se propone {0,1; 0,15; 0,25; 0,5; 0,75; 1}. Pendiente: confirmar con el piloto de SMAC-SK (3 seeds).
