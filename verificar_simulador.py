@@ -13,7 +13,9 @@ _DIR = os.path.dirname(os.path.abspath(__file__))
 def verificar(archivo=None):
     man = json.load(open(os.path.join(_DIR, "SIMULADOR_CONGELADO.json")))
     esperado = man["version_congelada"]["sha256"]
-    ruta = archivo or os.path.join(_DIR, man["version_congelada"]["archivo"])
+    # HCMS: los modulos importan simulador_corregido/ antes que el de la raiz; se verifica ESE archivo.
+    corregido = os.path.join(_DIR, "simulador_corregido", "simulador_clinica_baseline.py")
+    ruta = archivo or (corregido if os.path.exists(corregido) else os.path.join(_DIR, man["version_congelada"]["archivo"]))
     real = hashlib.sha256(open(ruta, "rb").read()).hexdigest()
     ok = real == esperado
     msg = f"simulador {'OK' if ok else 'DISTINTO'}: {real[:12]} (esperado {esperado[:12]}, commit {man['version_congelada']['commit']})"
