@@ -310,3 +310,15 @@ Base: ATS cens 300,2 (sd 4,6); circuito completo 726 (sd 98); atendidos 578 (sd 
 - Mueven atendidos: cupos primera consulta (10→310; 40→762) y bloqueo primera consulta 0,05 (→848).
 - Sin efecto detectable: cupos laboratorio UGD, ecografía UGD, matronas 2, agentes 2 (el ATS no se mueve; matronas y agentes solo con 30 semillas; cupos 1ra/ctrl al límite).
 - **Hallazgo (por explicar):** con laboratorio de matrona en 10 cupos, la espera por un cupo de laboratorio SÍ sube (de ~6 a ~102 días), pero el ATS baja 13-15 d y el circuito completo sube (695→877, 6 semillas). Efecto indirecto: los pacientes de ruta matrona quedan detenidos antes del control (menos pre-quirúrgicos 360→257 y menos alterados 188→91), los cupos de control compartidos los usan los pacientes de ruta UGD (controles 791→984) y la espera de primera consulta baja (mediana 105→82). No es por salidas (las salidas sin atención solo suben 97→107, el pool de exámenes nunca se agota). Con contactabilidad 85 % sí hay efecto de salidas: las salidas sin atención bajan 94→16 y el ATS sube 6 d (los no contactados salían rápido). Falta descomponer el ATS por ruta (matrona/UGD) y decidir si el KPI debe incluir la espera de exámenes o una restricción.
+
+## Descomposición del ATS por grupo (8 semillas; lab matrona 10 vs base 25)
+Instrumentación de diagnóstico en `simulador_corregido/` (`ats_cens_por_grupo`, sin efecto en el azar).
+| Grupo | n base | ATS base | n lab10 | ATS lab10 |
+|---|---|---|---|---|
+| Antes de primera consulta / sin ruta aún | 926 | 261 | 923 | 247 |
+| Control ruta matrona | 672 | 294 | 716 | 320 (+26) |
+| Control ruta UGD | 296 | 343 | 315 | 244 (−99) |
+| Pre-quirúrgico | 363 | 412 | 260 | 450 (+39) |
+| Quirúrgico | 114 | 310 | 145 | 280 |
+| Alta | 44 | 108 | 51 | 106 |
+Conclusión: los pacientes de ruta matrona y pre-quirúrgica esperan MÁS con menos cupos (como se espera); el ATS global baja porque los pacientes de ruta UGD y los de primera consulta esperan mucho menos (los cupos de control compartidos se desplazan hacia UGD). El promedio global oculta el perjuicio a la ruta matrona. Pendiente decidir salvaguarda (restricción de espera máxima por examen o ATS por ruta).

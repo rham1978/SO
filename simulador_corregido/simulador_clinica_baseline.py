@@ -629,6 +629,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         self.validation_checks = {}
         self.patient_trace = {}
         self._pat_by_pid = {}
+        self._grp_of = {}
         self.exit_time = {}   # AUDITORIA etapa 12: instante de salida del sistema (alta/abandono) por paciente
         # Flag de routing separado del trace: siempre se necesita, independiente de benchmark_mode
         self._special_dx_pids: set = set()
@@ -1512,6 +1513,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         # AUDITORIA etapa 7 (autor): tras la primera consulta el 10 % recibe el alta y el 90 % pasa a post primera consulta
         if (patient.pid not in self._special_dx_pids) and self.rng.random() < self.cfg.first_consult_discharge_p:
             self.kpis.post_route_counts['alta'] += 1
+            self._grp_of[patient.pid] = 'alta'
             if tr2:
                 tr2['post_route'] = 'alta'
             self._complete_post(patient)
@@ -1520,6 +1522,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         if patient.pid in self._special_dx_pids:
             # AUDITORIA etapa 7 (autor): diagnostico especial -> ruta pre-quirurgica y luego quirurgica
             self.kpis.post_route_counts['preq'] += 1
+            self._grp_of[patient.pid] = 'preq'
             if tr2:
                 tr2['post_route'] = 'preq'
             self._set_patient_state(patient.pid, 'post_preq_route')
@@ -1535,12 +1538,14 @@ class ClinicModelAdjusted(ClinicModelBase):
             self.env.process(self.route_control(patient))
         elif r < self.cfg.control_share + self.cfg.preq_share:
             self.kpis.post_route_counts['preq'] += 1
+            self._grp_of[patient.pid] = 'preq'
             if tr2:
                 tr2['post_route'] = 'preq'
             self._set_patient_state(patient.pid, 'post_preq_route')
             self.env.process(self.route_preq(patient))
         else:
             self.kpis.post_route_counts['quir'] += 1
+            self._grp_of[patient.pid] = 'quir'
             if tr2:
                 tr2['post_route'] = 'quir'
             self._set_patient_state(patient.pid, 'waiting_surgery')
@@ -1550,6 +1555,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         requires_labs = (self.rng.random() < self.cfg.control_labs_p)
         source = ('matrona' if self.rng.random() < self.cfg.control_assign_matrona_p
                   else 'ugd')
+        self._grp_of[patient.pid] = 'control_' + source   # diagnostico: grupo del paciente
 
         if source == 'matrona':
             us_t = yield self.env.process(self._book_from_pool(
@@ -1640,6 +1646,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         yield self.env.process(self._post_discharge_or_monthly(patient))
 
     def route_preq(self, patient):
+        self._grp_of.setdefault(patient.pid, 'preq')
         ev = self.env.event()
         self.preq_select_events[patient.pid] = ev
         self.preq_enq_time[patient.pid] = (
@@ -1722,6 +1729,7 @@ class ClinicModelAdjusted(ClinicModelBase):
         yield self.env.process(self.route_quir(patient, from_preq=True))
 
     def route_quir(self, patient, from_preq: bool):
+        self._grp_of.setdefault(patient.pid, 'quir')
         tr = self.patient_trace.get(patient.pid)
         if from_preq:
             if tr:
@@ -2764,6 +2772,11 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
         w_ = end_ - pat_.enqueued_at
         w_all.append(w_)
         (w_ini if pat_.enqueued_at < 0 else w_new).append(w_)
+    _g = {}
+    for pid_, pat_ in model._pat_by_pid.items():
+        _e = model.exit_time.get(pid_, H)
+        _g.setdefault(model._grp_of.get(pid_, 'sin_post'), []).append(_e - pat_.enqueued_at)
+    res["ats_cens_por_grupo"] = {g_: (len(v_), mins_to_days(mean(v_))) for g_, v_ in _g.items()}
     res["ats_cens_days_mean"]     = mins_to_days(mean(w_all))
     res["ats_cens_inicial_days"]  = mins_to_days(mean(w_ini))
     res["ats_cens_nuevos_days"]   = mins_to_days(mean(w_new))
