@@ -268,8 +268,8 @@ class SimConfig:
     first_consult_duration_min: float = 30.0
     # AUDITORIA etapa 6 (diagrama del servicio): cancela 'a la hora' una cita agendada con <48 h -> vuelve a la lista de espera
     short_cancel_p: float = 0.33
-    gamma_shape:             float = 5.63   # AUDITORIA: ajustado a las agendas generadas (cupos nueva/sem media 20.2, sd 8.3, ene-sep 2025); antes 8.37
-    gamma_scale:             float = 3.50   # antes 1.77
+    gamma_shape:             float = 3.00   # tabla dinamica de agendas, jul-sep 2025: cupos nueva media 19.9 sd 11.2 /sem (antes 5.63)
+    gamma_scale:             float = 6.47   # antes 3.50
     day_share: dict = field(default_factory=lambda: {
         0: 0.09, 1: 0.41, 2: 0.19, 3: 0.15, 4: 0.16
     })

@@ -238,3 +238,8 @@ Bloque B: atendidos 154; MW p=0.805, KS 0.13; >30 d p=0.117; >60 d p=0.292; 100 
 
 ## Comparación de las tres reglas con prioridad estricta (jul–sep, cupos agenda, CNU 7 %, 60 semillas, 148 atendidos reales)
 prioridad_antiguedad: ≤30 d 0 %, media 132/mediana 126; MW todos p<0.0001, >30 d p<0.0001, >60 d p=0.37; KS 0.57 → NO pasa. prioridad_azar: ≤30 d 17 %, media 99/90; MW todos p=0.012, >30 d p=0.34, >60 d p=0.20; KS 0.15 → rechaza en el conjunto total. prioridad_sesgo_nuevos: ≤30 d 29 %, media 89/79; MW todos p=0.83, >30 d p=0.12, >60 d p=0.27; KS 0.13 → PASA. (real: ≤30 d 26 %, 88/64.)
+
+## Cupos según la tabla dinámica de agendas (usuario: es su tabla; los cupos cambian cada semana → distribución de probabilidad)
+Tabla dinámica (cada fila una vez, semana de generación), 2025 sem 1–39: Consulta Nueva media 14.1 sd 9.7 (jul–sep, sem 27–39: 19.9, sd 11.2, CV 0.56); Consulta Repetida media 41.5 sd 26.6 (jul–sep: 54.2, sd 25.7). La expansión por vigencia (20.2 / 66.8) se descarta.
+Primera consulta: Gamma ajustada a jul–sep (media 19.9, sd 11.2): `gamma_shape` 3.00, `gamma_scale` 6.47. Revalidación (60 semillas, jul–sep): atendidos 143 (real 148); media 88/mediana 77 (88/64); MW todos p=0.70, >30 d p=0.13, >60 d p=0.33; KS 0.13 → PASA.
+Controles: el usuario indica que la distribución actual (3.5 + 26.8·Beta(0.945, 1.63) horas → media 39.5 slots/sem, sd 20.5) coincide con la tabla dinámica (período ene–sep: 41.5, sd 26.6) → se mantiene sin cambios. Nota: en jul–sep la tabla da 54.2; queda pendiente si se usa el período completo o jul–sep para los controles (para la primera consulta se usa jul–sep).
