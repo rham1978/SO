@@ -303,3 +303,10 @@ Confirmado por el autor: laboratorio matrona 10–50 y bloqueos con tope 0,35. L
 - Segundo objetivo del frente de Pareto: pacientes con circuito completo (`pacientes_circuito_completo`).
 - Se reportan aparte: ATS de completados, salidas sin atención, pacientes atendidos.
 - Etapa 12 cerrada. Pendiente: actualizar módulos optimizadores, recalcular C(x) y sensibilidad, y congelar el simulador con confirmación del autor.
+
+## Sensibilidad (30 semillas, 52 semanas, simulador corregido, cada variable en el extremo de su rango)
+Base: ATS cens 300,2 (sd 4,6); circuito completo 726 (sd 98); atendidos 578 (sd 44). Significativo si |t|>3.
+- Mueven el ATS: cupos de control (20→+28 d; 70→−48 d), bloqueo post-control 0,05 (−26 d), cupos primera consulta (10→+7; 40→−6), consultas vacías (0,05→−8; 0,50→+5).
+- Mueven atendidos: cupos primera consulta (10→310; 40→762) y bloqueo primera consulta 0,05 (→848).
+- Sin efecto detectable: cupos laboratorio UGD, ecografía UGD, matronas 2, agentes 2 (el ATS no se mueve; matronas y agentes solo con 30 semillas; cupos 1ra/ctrl al límite).
+- **Hallazgo (incentivo perverso del ATS con censura):** menos cupos de laboratorio de matrona (10) o ecografía de matrona (10) BAJAN el ATS (−15 y −12 d) y suben el circuito completo (+188, +72), y más contactabilidad (85 %) lo SUBE (+6 d) y reduce las salidas sin atención de 94 a 16. Causa: los pacientes que no consiguen examen o no son contactados salen del sistema (se cuentan como salida/abandono) y su tiempo hasta salir acorta el ATS; el abandono además se cuenta como circuito completado (`_complete_post`). El optimizador explotaría esto. Requiere decidir cómo tratar las salidas sin atención en el ATS y en el circuito completo.
