@@ -15,7 +15,7 @@ ok = len(fs) == 6
 for f in fs:
     d = json.load(open(f)); n = d.get("n_eval_usadas")
     print(f"  {f.split('/')[-1]:28s} replicas={n}  J_reeval={d['reeval']['media']:.1f}")
-    ok &= n is not None and 20 <= n <= 40
+    ok &= n is not None and 3 <= n <= 40   # ASTRO-DF con presupuesto 30 solo alcanza a evaluar x0 (3 replicas)
 print("\nPRUEBA DE HUMO:", "OK" if ok else "FALLO (revisar el log)")
 sys.exit(0 if ok else 1)
 PY

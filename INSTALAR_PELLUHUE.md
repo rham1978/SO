@@ -25,7 +25,7 @@ Debe decir `simulador OK: c2d3df6c737c …`. Si dice otra cosa, **no lances nada
 ```bash
 bash prueba_humo_pelluhue.sh 16
 ```
-Termina con `PRUEBA DE HUMO: OK` (6 resultados, ~30 réplicas cada uno). Si falla, mándame las últimas líneas.
+Termina con `PRUEBA DE HUMO: OK` (6 resultados; ~30 réplicas en M7 y RS, y solo 3 en ASTRO-DF, que con presupuesto 30 apenas evalúa el punto inicial: es normal). Si falla, mándame las últimas líneas.
 
 ## 4. Lanzar el benchmark principal (3–4 h)
 
