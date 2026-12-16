@@ -265,3 +265,8 @@ Dinámica 13 sem (10 semillas): atenciones 21.5/sem (Excel 28.6); lista control 
 ## Controles con la misma regla que la primera consulta (usuario)
 `post_pick_rule` = 'prioridad_sesgo_nuevos' (defecto; 'prioridad_antiguedad' = original): prioridad estricta; dentro de ella prob. 0.20 el más nuevo, si no al azar (`first_pick_recent_p`). Aplica a todas las necesidades que usan cupos de control.
 Efecto 52 sem (4 semillas): ATS completados 290 → 259; atenciones 1426 → 1315; controles atendidos 1282 → 1159; seguimientos de 6 meses de endometriosis 18 → 1 (los pacientes iniciales ya no se atienden por antigüedad y sus seguimientos a 30 d + 6 meses caen fuera del año); utilización de cupos de control 66 → 64 %. 13 sem: iniciales atendidos 230 d (sin cambio: la espera de los iniciales está dominada por los pools de exámenes), lista de control final 553.
+
+## Pruebas transversales (simulador corregido, 52 sem)
+1) Conservación de pacientes (8 semillas): en todas, pacientes del circuito de primera consulta = atendidos + salidas + esperando (p.ej. 1388 = 657 + 130 + 601); post: entraron = completados + en proceso; 0 duplicados en colas; validaciones internas (balance primera consulta, balance post, sin arrastre diario) = 1/1/1 y 0 errores → 0 fallas de 8.
+2) Reproducibilidad: 3 corridas con la misma semilla dan resultados idénticos (ATS compl. 262.5, ATS cens. 300.5, 1461 atenciones, 635 primeras consultas); semilla distinta da resultado distinto.
+Pendientes: recalcular el índice de recursos C(x) y repetir sensibilidad: dependen del diseño final de variables de decisión (se hacen al actualizar los módulos de optimización). Validación contra septiembre 2025 hecha en las etapas de primera consulta.
