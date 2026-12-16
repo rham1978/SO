@@ -353,3 +353,6 @@ KPI de diagnóstico agregados (sin cambiar el comportamiento): `n_sin_atencion_t
 | A | 139 | 89 / 78 / 198 | p = 0,79 | p = 0,10 | p = 0,38 | 0,13 | 100 % |
 | B | 146 | 87 / 77 / 193 | p = 0,57 | p = 0,15 | p = 0,28 | 0,14 | 100 % |
 No se rechaza que las distribuciones sean iguales (PASA). Limitaciones que se declaran: la regla de selección (sesgo hacia pacientes nuevos, q = 0,20) se calibró con estos mismos datos (validación dentro de muestra); el modelo reproduce el régimen jul–sep y no el arranque ene–jun (Mann–Whitney rechaza); los controles y la ruta posterior no están validados estadísticamente.
+
+## Simulador congelado (autor, 16-dic-2026)
+`simulador_corregido/simulador_clinica_baseline.py`, sha256 c2d3df6c737c…, commit 825f95b, registrado en `SIMULADOR_CONGELADO.json` (la versión anterior a la auditoría queda como `version_anterior_a_auditoria`). `verificar_simulador.py` y los runners comprueban este hash; cualquier cambio posterior al simulador exige re-congelar con confirmación.

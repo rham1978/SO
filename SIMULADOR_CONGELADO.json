@@ -1,10 +1,10 @@
 {
   "version_congelada": {
-    "commit": "0f61a67",
-    "fecha": "2026-07-28",
-    "archivo": "simulador_clinica_baseline.py",
-    "sha256": "1bd48b150de9f0b675e5d9275d8301fc75d1f97a35bd55d8cea6922fa9edd11f",
-    "nota": "Expiración de cupos pasados con popleft (corrige el borrado total de cupos al publicar)."
+    "commit": "825f95b",
+    "fecha": "2026-12-16",
+    "archivo": "simulador_corregido/simulador_clinica_baseline.py",
+    "sha256": "c2d3df6c737c3d7d24e6709195d46add112f78cae238a4117b234ea551051646",
+    "nota": "Simulador corregido tras la auditoria etapa por etapa (AUDITORIA_MODELO.md): 12 variables con pisos, KPI definitivos (ATS penalizado, circuito estricto), objetivo J_mu. Congelado con confirmacion del autor. Validacion primera consulta jul-sep 2025: Mann-Whitney p=0,79 y 0,57 (2 bloques de 60 semillas)."
   },
   "version_ifors_referencia": {
     "commit": "a47ef13",
@@ -13,5 +13,12 @@
     "sha256": "f06b73c5956db6a4b10dfd9ef21ff3407353c05480d0894ac3e370d9ed5f0fdc",
     "nota": "Versión con la que se obtuvieron los resultados de IFORS."
   },
-  "estado": "congelada para el benchmark del paper HCMS, pendiente de validar contra datos de sept-2025"
+  "estado": "congelada para el benchmark del paper HCMS (validada contra datos de sept-2025 en primera consulta; limitaciones declaradas en AUDITORIA_MODELO.md)",
+  "version_anterior_a_auditoria": {
+    "commit": "0f61a67",
+    "fecha": "2026-07-28",
+    "archivo": "simulador_clinica_baseline.py",
+    "sha256": "1bd48b150de9f0b675e5d9275d8301fc75d1f97a35bd55d8cea6922fa9edd11f",
+    "nota": "Expiración de cupos pasados con popleft (corrige el borrado total de cupos al publicar)."
+  }
 }
