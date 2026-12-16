@@ -269,7 +269,7 @@ class SimConfig:
     # AUDITORIA etapa 6 (diagrama del servicio): cancela 'a la hora' una cita agendada con <48 h -> vuelve a la lista de espera
     short_cancel_p: float = 0.33
     gamma_shape:             float = 8.37
-    gamma_scale:             float = 1.77
+    gamma_scale:             float = 2.124   # 1.77 * 1.2 (auditoria: capacidad real jul-sep 11.4/sem)
     day_share: dict = field(default_factory=lambda: {
         0: 0.09, 1: 0.41, 2: 0.19, 3: 0.15, 4: 0.16
     })
@@ -317,6 +317,7 @@ class SimConfig:
     max_empty_control_repeats: int   = 2
     # AUDITORIA etapa 9 (autor): endometriosis: tras la consulta a los 30 dias, 2 consultas de seguimiento cada 6 meses
     endo_followup_repeats:     int   = 2
+    first_pick_random_in_priority: bool = True   # False = el mas antiguo primero (regla original)
     # AUDITORIA etapa 12: controles adicionales por paciente (escenarios de incertidumbre). 0.0 = un control y alta (actual);
     # n medio de controles = 1/(1-p): 0.5 -> 2; 0.75 -> 4
     control_extra_p:           float = 0.0
@@ -1219,6 +1220,9 @@ class ClinicModelAdjusted(ClinicModelBase):
         for q in (self.wait_high, self.wait_mid, self.wait_low):
             cand = eligible(q)
             if cand:
+                if self.cfg.first_pick_random_in_priority:
+                    # AUDITORIA etapa 12: en el Excel la antiguedad no se usa (rango 0.53-0.55): prioridad y luego azar
+                    return cand[int(self.rng.randint(len(cand)))]
                 return max(cand, key=lambda p: (now - p.enqueued_at))
         return None
 

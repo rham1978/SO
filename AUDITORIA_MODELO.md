@@ -171,3 +171,10 @@ Conclusión: dos desajustes: (1) capacidad efectiva ~20–25 % menor que la real
 ## Análisis de primera consulta con el Excel (CMI, consulta nueva, ene–sep 2025)
 Ingresos 714 (18.3/sem, sd 4.9; lun 181, mar 168, mié 110, jue 120, vie 124, fin de semana 11). Prioridad al ingreso: alta 531 (74 %), media 181 (25 %), baja 2. Atendidos 298 (alta 262, media 36); siguen esperando 389 (alta 248, media 139, baja 2). % atendido: alta 49 %, media 20 %. Espera de atendidos: alta media 62/mediana 43/p90 160; media prioridad 74/38/198. Esperando al corte: alta 119/112, media 117/113. Atendidos/semana: media 7.4, sd 4.6 (0–21); por día de la cita: lun 54, mar 130, mié 37, jue 44, vie 33. Salidas sin atención 34 (duplicado 10, error digitación 7, no pertinencia 7, renuncia 5, cambio condición 3, fallecimiento 1, cambio asegurador 1). GES 5/298; edad media 43.
 Regla de selección (rango de antigüedad dentro de la misma prioridad al momento de agendar; 0 = el más antiguo, 0.5 = azar): media 0.53–0.55 (mediana 0.57–0.60; n 205–298) → la antigüedad NO se usa; la prioridad sí influye en quién es atendido. Regla observada: prioridad primero, azar dentro de prioridad.
+
+## Cambios aplicados (usuario: "si") y prueba Mann–Whitney
+Simulador corregido: `first_pick_random_in_priority = True` (prioridad y azar dentro de prioridad; False = antiguo primero) y `gamma_scale` 1.77 → 2.124 (x1.2; cupos incumbente ≈ 18.4/sem publicados).
+Mann–Whitney (espera de atendidos, modelo vs Excel): 
+- Jul–sep 2025 (lista real al 30-jun, 13 sem, 20 semillas): atendidos 10.6/sem (real 11.4); media 99 vs 85, mediana 91 vs 59; MW p=0.001, KS D=0.19 → se rechaza igualdad (el modelo espera más en la mediana); lista final 454 (real 394).
+- Ene–sep 2025 (lista vacía, 39 sem, 20 semillas): atendidos 10.6/sem (real 7.4, el hospital iba subiendo); media 30 vs 64, mediana 15 vs 42; MW p<0.001, KS D=0.37 → rechazo esperado por la etapa de arranque.
+Nota: con n grande los tests rechazan diferencias pequeñas; la validación jul–sep es la relevante.
