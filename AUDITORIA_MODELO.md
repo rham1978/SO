@@ -270,3 +270,5 @@ Efecto 52 sem (4 semillas): ATS completados 290 → 259; atenciones 1426 → 131
 1) Conservación de pacientes (8 semillas): en todas, pacientes del circuito de primera consulta = atendidos + salidas + esperando (p.ej. 1388 = 657 + 130 + 601); post: entraron = completados + en proceso; 0 duplicados en colas; validaciones internas (balance primera consulta, balance post, sin arrastre diario) = 1/1/1 y 0 errores → 0 fallas de 8.
 2) Reproducibilidad: 3 corridas con la misma semilla dan resultados idénticos (ATS compl. 262.5, ATS cens. 300.5, 1461 atenciones, 635 primeras consultas); semilla distinta da resultado distinto.
 Pendientes: recalcular el índice de recursos C(x) y repetir sensibilidad: dependen del diseño final de variables de decisión (se hacen al actualizar los módulos de optimización). Validación contra septiembre 2025 hecha en las etapas de primera consulta.
+
+## Decisión (usuario: "si"): se acepta que el seguimiento de endometriosis a 6 meses casi no ocurra en el año simulado (18 → 1 consultas/año por la nueva regla de selección de controles); consume <0.4 cupos/semana y no cambia ATS ni lista de espera. Se documenta como limitación.
