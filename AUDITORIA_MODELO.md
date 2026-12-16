@@ -356,3 +356,6 @@ No se rechaza que las distribuciones sean iguales (PASA). Limitaciones que se de
 
 ## Simulador congelado (autor, 16-dic-2026)
 `simulador_corregido/simulador_clinica_baseline.py`, sha256 c2d3df6c737c…, commit 825f95b, registrado en `SIMULADOR_CONGELADO.json` (la versión anterior a la auditoría queda como `version_anterior_a_auditoria`). `verificar_simulador.py` y los runners comprueban este hash; cualquier cambio posterior al simulador exige re-congelar con confirmación.
+
+## Politicas manuales: publicacion 7 dias = contactabilidad 85 % (validado 2026-12-16)
+Decision del autor: en las politicas manuales el paso de 5 a 7 dias de publicacion se representa con contactabilidad 85 % (no contactable 0,15) y la publicacion queda fija en 5 dias, para no contar el efecto dos veces. Prueba (20 semillas comunes 900000+, `analisis_lambda/06_manual_publicacion.py`): Current 308,0; Management 5 d/70 % 273,5; 7 d/70 % 271,6 (el lead de 7 d solo mueve ~2 d); 5 d/85 % 273,2 (salidas sin atencion 43 -> 5, ATS casi igual porque las salidas ya cuentan como espera); 7 d/85 % 272,6 (doble conteo). Aplicado en `comparar_manual_vs_optimo.py` (Management, Mgmt+Cap, Mgmt+Cap v2: lead 5, no contactable 0,15; Current: 0,30). Pendiente: el autor menciona 75 % como contactabilidad original; el simulador y la auditoria usan 70 % (decision etapa 5).
