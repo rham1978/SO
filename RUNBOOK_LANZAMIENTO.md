@@ -23,22 +23,21 @@ Hecho:
 - Módulos optimizadores actualizados con `parchar_hcms.py` (idempotente): M4/M4RF (`modulo4_smac_v2`), M7, M8, M10, M11 (ASTRO-DF, con `max_reps` y criterio de muestreo estandarizado) y M13 (SPSA), más `modulo_comparativa_caja_negra.py`, `harness_experimentos.py`, `correr_multistart.py`, `correr_astrodf_rs.py`. Importan el simulador de `simulador_corregido/` antes que el de la raíz. Variables: ver plan (12, con pisos). Pruebas de humo: M4, M4RF, M7, M8, M10, M13 corren y respetan los rangos; M11 multi-start en prueba.
 - Parámetros nuevos: `--mu` (defecto 0,25), variables de entorno `HCMS_MU`, `HCMS_ATS_REF` (308,0), `HCMS_LAMBDA`.
 
-Falta (bloquea el benchmark):
-1. **Congelar `simulador_corregido/`** con confirmación del autor, actualizar `SIMULADOR_CONGELADO.json` y `verificar_simulador.py` (hoy comprueba la versión de la raíz, que ya no es la que se usa; las pruebas de humo se hicieron con `ALLOW_SIM_MISMATCH=1`).
-2. **Piloto de μ** (SMAC-SK, 3 seeds, 6 valores) para fijar μ*.
-3. Rehacer la sensibilidad de las variables con el objetivo final (la primera, con 30 semillas, está en `AUDITORIA_MODELO.md`).
-4. Líneas base (incumbente y políticas manuales) y 2×2 con el simulador corregido; `comparar_manual_vs_optimo.py` fue parchado pero no se ejecutó.
+Hecho desde entonces: simulador corregido congelado (c2d3df6c737c…, commit 825f95b); μ* = 0,25 (análisis `analisis_lambda/`); esquema de semillas (optimización con rango propio por macro-semilla, reevaluación común 900000+); presupuesto ≈ 300 réplicas verificado (M10 300, M8 292, M11 289, M13 290, RS y SA exactos); 9 métodos; pilotos de SMAC-SK y SPSA (3 seeds cada uno) OK; manuales redefinidos (lead 5 d + contactabilidad 85 %); tope de cupos de control en 70 (se declara como restricción de gestión).
+
+Pendiente:
+1. **Lanzar el benchmark principal en Pelluhue** (`bash lanzar_pelluhue.sh 16 principal`, ~3–4 h) y la sensibilidad de μ (`sensibilidad`, ~1 h).
+2. Políticas manuales con semillas 900000+ (`comparar_manual_vs_optimo.py`, ya parchado, sin ejecutar), chequeo ε (ATS mínimo con C ≤ 1,23), sensibilidad de variables con el objetivo final.
+3. Fase D (reevaluación fuerte de las mejores soluciones) y Fase E (persistencia a 3 años, pocos procesos por memoria).
+4. Análisis estadístico y figuras adaptados al nuevo formato de JSON (pruebas pareadas, Friedman/Holm, perfiles de desempeño, convergencia, frontera ATS–C).
+5. Opcional: calibrar la temperatura del SA (T = 5 días sin afinar); escenario con tope de control en 80.
 
 ## 3. Decisiones abiertas (las toma el autor)
 
 - Margen de no inferioridad δ (propuesta: 5 días).
-- Mínimo histórico de las tasas administrativas (si no existe, mínimo 0,05 declarado como limitación).
-- Lista inicial: 388 en el código frente a 318 en el texto del caso.
-- Exámenes previos a la primera consulta: 20 % en el código (`special_dx_share`); el autor indicó 30 %.
-- Núcleos de la máquina de Pelluhue.
-- Confirmar versión congelada tras la validación (0f61a67 propuesta).
-
-- Presupuesto del plan nuevo: 300 réplicas por corrida (`--b_sim 300`, por defecto en `correr_multistart.py`). Duplica el cómputo respecto de IFORS.
+- Tasa administrativa mínima aceptable (hoy el rango llega a 0,05 en los bloqueos; si no hay mínimo histórico, declararlo como limitación).
+- Revisar si `special_dx_share` (20 % en el código; el autor indicó 30 %) quedó resuelto en la auditoría.
+- Confirmar en Pelluhue: 20 hilos (i9-10900K, 10 núcleos físicos); se usan 16 procesos.
 
 ## 4. Paper: pendientes que no dependen de cómputo
 
