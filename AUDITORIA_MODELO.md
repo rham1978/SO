@@ -254,3 +254,6 @@ Ene–jun (lista vacía, 26 sem, 30 semillas, cupos ene–jun): real 136 atendid
 
 ## Decisión (usuario: "ok"): primera consulta con distribución de cupos de jul–sep 2025 (régimen actual)
 `gamma_shape`=3.00, `gamma_scale`=6.47 (media 19.9, sd 11.2). Controles: período completo (3.5 + 26.8·Beta(0.945,1.63) horas; media 39.5, sd 20.5). Ene–jun solo como sensibilidad (2.01/5.27). Validación primera consulta jul–sep: atendidos 143–154 (real 148), MW p=0.70 → pasa. Etapa de primera consulta cerrada.
+
+## Controles / post primera consulta: decisión (usuario: "el Excel es poco exacto en esta etapa") — no se calibra contra el Excel
+Comparación indicativa jul–sep (no se usa para ajustar): Excel seguimiento: ingresos 45.1/sem, atendidos 28.6/sem, lista 624 (30-jun) → 811 (30-sep), espera atendidos media 66/mediana 44/p90 150. Modelo (13 sem, 10 semillas, solo necesidades creadas tras la siembra): atendidos ~21.5/sem, lista de control final ~537, espera 37/37/59 (sesgada a corta: excluye la lista sembrada). Etapa post-primera consulta se mantiene con los parámetros entregados por el hospital (agenda de controles, 700/200/170 pacientes iniciales, % de rutas, bloqueo 34 %, 3 reintentos) y se declara como limitación: sin validación estadística contra datos.
