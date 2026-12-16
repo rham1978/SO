@@ -11,7 +11,7 @@ Estado al 16-dic-2026 (actualizado tras la auditoría y la actualización de los
 | `SIMULADOR_CONGELADO.json`, `verificar_simulador.py` | Versión fija del simulador (0f61a67, ANTERIOR a la auditoría) con hash | pendiente: congelar el corregido |
 | `simulador_ifors2026/` | Simulador exacto de IFORS (a47ef13), referencia | listo |
 | `puntos_iniciales.py`, `correr_multistart.py` | ASTRO-DF y SPSA con punto de partida distinto por seed (secuencia de Sobol) | actualizado, pruebas de humo OK; sin correr el experimento |
-| `correr_plan_hcms.py` | Orquestador del benchmark HCMS (7 métodos, presupuesto de réplicas reales, μ por argumento, `--dry_run` con estimado de tiempo) | listo; prueba de humo OK; sin correr el experimento |
+| `correr_plan_hcms.py` | Orquestador del benchmark HCMS (9 métodos con RS y SA, presupuesto de réplicas reales, μ por argumento, `--dry_run` con estimado de tiempo) | listo; prueba de humo OK; sin correr el experimento |
 | `parchar_hcms.py` | Aplica variables, rangos y objetivo HCMS a los módulos | listo |
 | `correr_astrodf_rs.py`, `benchmark_riguroso.py` | Flujo IFORS original (centro del espacio, sin λ) | no usar para el plan nuevo |
 | `paper_hcms.tex` | Paper en revisión | ver sección 4 |
@@ -48,14 +48,19 @@ Falta (bloquea el benchmark):
 - Declarar: ATS censurado, abandonos que cuentan como completados, tiempos quirúrgicos fijos.
 - Formato HCMS (plantilla Springer, referencias de la revista, declaraciones).
 
-## 5. Orden de lanzamiento (cuando todo lo anterior esté cerrado)
+## 5. Orden de lanzamiento en Pelluhue (actualizado: 9 métodos)
 
-1. `python verificar_simulador.py` en la máquina de Pelluhue (debe decir OK; antes hay que congelar el simulador corregido).
-2. `pip install -r requirements_analisis.txt` (SMAC-RF exige scikit-learn 1.6.1).
-3. Prueba de humo: `python correr_multistart.py --solo_puntos --n_seeds 3`.
-4. Piloto de μ (bloque B del plan): `python correr_plan_hcms.py --metodos M7 --n_seeds 3 --mu <valor> --n_cores <N> --out pipeline_out/piloto` para cada μ de la grilla (0,1; 0,15; 0,25; 0,5; 0,75; 1; μ* = 0,25 decidido). Estimado: `--dry_run`.
-5. Líneas base y 2×2 (bloque A), luego bloques C1, C2, C3.
-6. Benchmark principal: `python correr_plan_hcms.py --metodos M4 M4RF M7 M8 M10 M11 M13 --n_seeds 15 --mu <μ*> --n_cores <N> --out pipeline_out/plan_hcms` (ASTRO-DF y SPSA parten de puntos distintos por seed, secuencia de Sobol).
+El simulador no lee archivos de datos (los datos reales del Excel NO se copian a Pelluhue).
+
+1. `git clone` del repositorio, rama `claude/sharp-goldberg-cd7nws` (o su merge) y `pip install -r requirements_analisis.txt` (SMAC-RF exige scikit-learn 1.6.1).
+2. `python verificar_simulador.py` (debe decir OK: sha256 `c2d3df6c737c…`, commit 825f95b).
+3. Piloto ya hecho en el entorno de desarrollo (SMAC-SK, 3 seeds, μ* = 0,25); repetirlo en Pelluhue es opcional.
+4. Benchmark principal (9 métodos × 15 seeds, 300 réplicas, reevaluación 50 con semillas comunes 900000+): `bash lanzar_pelluhue.sh <N_NUCLEOS> principal`. Registra commit, versiones y fechas en `pipeline_out/logs/`. Reanudable (repetir el mismo comando).
+5. Sensibilidad de μ (SMAC-SK, μ = 0,1 y 0,5, 15 seeds): `bash lanzar_pelluhue.sh <N_NUCLEOS> sensibilidad`. `todo` hace ambas.
+6. Después: políticas manuales con las mismas semillas 900000+ (`comparar_manual_vs_optimo.py`), chequeo ε, sensibilidad con el objetivo final, Fase D (reevaluación fuerte) y Fase E (persistencia a 3 años, con pocos procesos en paralelo por memoria).
+7. Copiar `pipeline_out/` de vuelta (queda fuera de git) para el análisis estadístico.
+
+Tiempo estimado: principal 35 h-núcleo, sensibilidad 8, resto 15–20 (con N núcleos dividir por N, más 25 % de margen). `python correr_plan_hcms.py --metodos M4 M4RF M7 M8 M10 M11 M13 RS SA --n_seeds 15 --n_cores <N> --dry_run` da el estimado.
 
 ## 6. Qué registrar en cada corrida
 
