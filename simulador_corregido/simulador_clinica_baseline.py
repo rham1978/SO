@@ -269,7 +269,7 @@ class SimConfig:
     # AUDITORIA etapa 6 (diagrama del servicio): cancela 'a la hora' una cita agendada con <48 h -> vuelve a la lista de espera
     short_cancel_p: float = 0.33
     gamma_shape:             float = 8.37
-    gamma_scale:             float = 2.124   # 1.77 * 1.2 (auditoria: capacidad real jul-sep 11.4/sem)
+    gamma_scale:             float = 1.77
     day_share: dict = field(default_factory=lambda: {
         0: 0.09, 1: 0.41, 2: 0.19, 3: 0.15, 4: 0.16
     })

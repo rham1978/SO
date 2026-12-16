@@ -178,3 +178,8 @@ Mann–Whitney (espera de atendidos, modelo vs Excel):
 - Jul–sep 2025 (lista real al 30-jun, 13 sem, 20 semillas): atendidos 10.6/sem (real 11.4); media 99 vs 85, mediana 91 vs 59; MW p=0.001, KS D=0.19 → se rechaza igualdad (el modelo espera más en la mediana); lista final 454 (real 394).
 - Ene–sep 2025 (lista vacía, 39 sem, 20 semillas): atendidos 10.6/sem (real 7.4, el hospital iba subiendo); media 30 vs 64, mediana 15 vs 42; MW p<0.001, KS D=0.37 → rechazo esperado por la etapa de arranque.
 Nota: con n grande los tests rechazan diferencias pequeñas; la validación jul–sep es la relevante.
+
+## Decisión (usuario): se quita el aumento de 20 % de cupos (gamma_scale vuelve a 1.77). Descomposición backlog + simulación vs Excel (jul–sep 2025, t0 = 30-jun, lista real al 30-jun, modelo 13 sem, 20 semillas, solo atendidos)
+Real: iniciales atendidos 104 (backlog al 30-jun media 79 + tiempo después de t0 media 32 [mediana 29] = 111); nuevos 44 (espera 25 d).
+Modelo: iniciales 88/corrida (backlog 84 + en simulación 40 [mediana 37] = 124); nuevos 26/corrida (32 d).
+Mann–Whitney tiempo en simulación: iniciales p=0.0004 (KS 0.20); nuevos p=0.038 (KS 0.19). El modelo es ~8 d más lento y atiende menos (88 vs 104; 26 vs 44), coherente con ~20 % menos capacidad que la real reciente. El backlog (84 vs 79 d) coincide. Nota: el Excel sí permite separar backlog y simulación de forma exacta (backlog = t0 − Ingreso; simulación = FechaCita − t0), no hay que estimarlo por diferencia.
