@@ -186,3 +186,7 @@ Semillas: optimización con rango propio por macro-semilla (`HCMS_SEED_BASE` = 1
 | 2 | 251,6 | 225,3 | 1,34 | 1730 | 70 |
 
 Réplicas usadas: 300 exactas en las tres. Referencia del GP (400 configuraciones, 1.200 réplicas) en μ = 0,25: J = 249,0 (ATS 231,3, C 1,23). SMAC-SK con 300 réplicas queda entre +1 % y +6 % de esa referencia (ATS 225–239 contra 308,0 del incumbente, −23 % a −27 %). Hallazgos: (i) los cupos de control quedan en el máximo del rango (70) en las tres seeds, es decir, el límite superior está activo (ya el GP usaba 65); (ii) la contactabilidad tiende a 85 % (no contactable 0,15) en 2 de 3; (iii) tiempo ≈ 20 min por seed con 3 corridas en paralelo en 4 núcleos (estimado 16).
+
+### 10.3 Piloto SPSA (3 seeds, μ* = 0,25)
+
+Réplicas usadas: 290 exactas (19 iteraciones × 15 + 5). J reevaluado 274,4 / 275,9 / 274,7 (sd 2,5); ATS penalizado 263,5 / 212,1 / 262,4 y C 1,14 / 1,83 / 1,16: tres puntos de partida distintos terminan en soluciones distintas con el mismo J (la seed 1 compra ATS con muchos recursos, las otras dos ahorran recursos). Quedan ≈ 10 % por encima de SMAC-SK (J 252–264) con este presupuesto, como se esperaba de un método local con 19 iteraciones. Cupos de control en 70 (máximo del rango) en las tres.
