@@ -28,6 +28,7 @@ import correr_astrodf_rs as base
 import correr_multistart as ms   # runners M11 / M13 con punto inicial distinto por seed
 
 log = logging.getLogger("plan_hcms")
+SEED_OPT_BASE, SEED_OPT_PASO = 1_000_000, 100_000   # optimizacion: 1.000.000 + 100.000*macro_seed (no choca con 900000+ de la reevaluacion)
 N_CORRIDAS_SMAC = 3        # replicas por configuracion en M4, M4RF, M7, M10
 # segundos por replica y nucleo (medidos: 50 replicas, 3 procesos: 35 s; 1,8-2,6 s/replica); sobrecosto del algoritmo incluido
 SEG_POR_REPLICA = {"M4": 2.6, "M4RF": 3.0, "M7": 2.8, "M8": 2.8, "M10": 3.0, "M11": 2.6, "M13": 2.6}
@@ -43,6 +44,7 @@ def _smac_runner(metodo):
     def run(macro_seed: int) -> dict:
         import modulo_comparativa_caja_negra as comp
         b = base.B_SIM
+        os.environ["HCMS_SEED_BASE"] = str(SEED_OPT_BASE + macro_seed * SEED_OPT_PASO)   # semillas de simulacion propias de esta macro-semilla
         tmp = tempfile.mkdtemp(prefix=f"hcms_{metodo}_{macro_seed}_")
         os.chdir(tmp)                      # cada corrida en su carpeta (sin choques de archivos de SMAC)
         cf = os.path.join(tmp, "reps.count"); open(cf, "wb").close()
@@ -64,6 +66,7 @@ def _smac_runner(metodo):
 
 def _contado(runner):
     def run(macro_seed: int) -> dict:
+        os.environ["HCMS_SEED_BASE"] = str(SEED_OPT_BASE + macro_seed * SEED_OPT_PASO)
         tmp = tempfile.mkdtemp(prefix=f"hcms_ms_{macro_seed}_")
         os.chdir(tmp)
         cf = os.path.join(tmp, "reps.count"); open(cf, "wb").close()

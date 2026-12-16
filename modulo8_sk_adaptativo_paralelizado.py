@@ -462,7 +462,7 @@ def _worker_run_once(args: tuple) -> float:
                 sys.path.insert(0, d)
         from simulador_clinica_baseline import run_once, SimConfig
         cfg = SimConfig(**cfg_dict)
-        res = run_once(seed_offset=seed_offset, cfg=cfg)
+        res = run_once(seed_offset=seed_offset + int(__import__('os').environ.get('HCMS_SEED_BASE', '0')), cfg=cfg)  # HCMS: rango de semillas propio por macro-semilla
         return float(res.get(objetivo, 1e9))
     except Exception as e:
         import logging

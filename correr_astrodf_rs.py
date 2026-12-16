@@ -334,6 +334,9 @@ _RUNNERS = {
 }
 
 
+SEED_REEVAL_COMUN = 900_000   # reevaluacion pareada: mismas R_FINAL semillas (900000+r) para todo
+
+
 def _correr_una(modulo: str, macro_seed: int, out_dir: Path) -> dict:
     """Ejecuta (modulo, seed), re-evalúa incumbente y guarda JSON."""
     f_out = out_dir / f"resultado_{modulo}_seed{macro_seed:02d}.json"
@@ -360,7 +363,7 @@ def _correr_una(modulo: str, macro_seed: int, out_dir: Path) -> dict:
         reeval, kpis = _re_evaluar_incumbente(
             incumbente_cfg,
             r_final=R_FINAL,
-            seed_offset_base=500_000 + macro_seed * R_FINAL,
+            seed_offset_base=SEED_REEVAL_COMUN,   # semillas comunes a todos los metodos, al incumbente y a las politicas manuales
         )
     else:
         reeval = {"media": float("nan"), "sd": float("nan"),

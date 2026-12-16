@@ -397,7 +397,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--res", default="pipeline_out/resultados")
     ap.add_argument("--r", type=int, default=50, help="réplicas (CRN) por escenario")
-    ap.add_argument("--seed_base", type=int, default=500_000)
+    ap.add_argument("--seed_base", type=int, default=900_000)   # semillas comunes con la reevaluacion de los metodos y el incumbente
     ap.add_argument("--out", default="comparacion_manual")
     ap.add_argument("--solo_metodos", nargs="*", default=None,
                     help="limitar a estos módulos óptimos (def: todos)")
