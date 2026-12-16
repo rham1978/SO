@@ -231,3 +231,7 @@ Modelo (cupos agenda, CNU 7 %, observada_excel, 30 semillas): jul–sep (lista r
 
 ## Regla definida por el usuario: prioridad primero y sesgo hacia los más nuevos → `prioridad_sesgo_nuevos` (defecto)
 Prioridad estricta; dentro de ella, con prob. q=0.20 se toma al paciente más nuevo y si no al azar. Jul–sep (30 semillas): q=0.20 → atendidos 145 (real 148), ≤30 d 28 % (real 26 %), media 89/mediana 79 (88/64), **MW p=0.84 (0.69 con otra semilla), KS 0.13**; q=0.35 → p=0.009; q=0.50 → p<0.001. Costo: entre los atendidos la prioridad alta es ~100 % (real 87 %). `observada_excel` (peso 3.3 + sesgo) reproduce además el 87 %; queda como opción para sensibilidad. 52 sem (4 semillas): ATS completados 292.3, atenciones 1403.
+
+## Validación formal con la configuración por defecto (prioridad_sesgo_nuevos q=0.20, cupos agenda Gamma 5.63/3.50, CNU 7 %, backlog real al 30-jun, 2 bloques x 60 semillas, jul–sep 2025, 148 atendidos reales)
+Bloque A: atendidos 149/corrida (real 148); media 89 / mediana 79 / p90 196 (real 88/64/203); MW p=0.826, KS 0.13; >30 d p=0.117; >60 d p=0.269; 98 % de las corridas individuales no rechazan (p>0.05).
+Bloque B: atendidos 154; MW p=0.805, KS 0.13; >30 d p=0.117; >60 d p=0.292; 100 % de corridas no rechazan. **PASA.**
