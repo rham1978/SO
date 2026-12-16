@@ -1,25 +1,32 @@
 # Runbook de lanzamiento (paper HCMS)
 
-Estado al 14-dic-2026. Nada de lo marcado "pendiente" debe lanzarse antes de cerrarse.
+Estado al 16-dic-2026 (actualizado tras la auditoría y la actualización de los módulos). Nada de lo marcado "pendiente" debe lanzarse antes de cerrarse.
 
 ## 1. Mapa de archivos
 
 | Archivo | Para qué sirve | Estado |
 |---|---|---|
-| `PLAN_EXPERIMENTAL_HCMS.md` | Diseño del experimento, hipótesis, estadística, cómputo | listo (revisar δ y λ*) |
+| `PLAN_EXPERIMENTAL_HCMS.md` | Diseño del experimento, hipótesis, estadística, cómputo (con estimación de tiempo) | actualizado (revisar δ y μ*) |
 | `MODELO_SIMULADOR.md`, `figuras/fig_flujo_simulador.png` | Cómo funciona el simulador | listo; 2 discrepancias abiertas |
-| `SIMULADOR_CONGELADO.json`, `verificar_simulador.py` | Versión fija del simulador (0f61a67) con hash | listo |
+| `SIMULADOR_CONGELADO.json`, `verificar_simulador.py` | Versión fija del simulador (0f61a67, ANTERIOR a la auditoría) con hash | pendiente: congelar el corregido |
 | `simulador_ifors2026/` | Simulador exacto de IFORS (a47ef13), referencia | listo |
-| `puntos_iniciales.py`, `correr_multistart.py` | ASTRO-DF y SPSA con punto de partida distinto por seed | listo, sin correr |
+| `puntos_iniciales.py`, `correr_multistart.py` | ASTRO-DF y SPSA con punto de partida distinto por seed (secuencia de Sobol) | actualizado, pruebas de humo OK; sin correr el experimento |
+| `parchar_hcms.py` | Aplica variables, rangos y objetivo HCMS a los módulos | listo |
 | `correr_astrodf_rs.py`, `benchmark_riguroso.py` | Flujo IFORS original (centro del espacio, sin λ) | no usar para el plan nuevo |
 | `paper_hcms.tex` | Paper en revisión | ver sección 4 |
 
-## 2. Lo que NO existe todavía (bloquea el benchmark con λ)
+## 2. Qué se hizo y qué falta
 
-1. **Script del objetivo penalizado `ATS + λ·(C−1)`.** No está escrito. Los runners actuales optimizan solo el ATS. Sin esto no se puede lanzar ningún bloque del plan con λ.
-2. **`evaluador_kpis.py`** (lista de espera al día 364, ATS con censurados, utilización).
-3. **Validación del simulador congelado** contra los datos de sept-2025 (y comparación con a47ef13).
-4. **Piloto de λ** (SMAC-SK, 3 seeds, 6 valores) para fijar λ*.
+Hecho:
+- Simulador auditado en `simulador_corregido/` (ver `AUDITORIA_MODELO.md`); KPI definitivos y objetivo `J_hcms = ATS_pen + μ·ATS_REF·(C − 1)` implementados en el simulador (`run_once`).
+- Módulos optimizadores actualizados con `parchar_hcms.py` (idempotente): M4/M4RF (`modulo4_smac_v2`), M7, M8, M10, M11 (ASTRO-DF, con `max_reps` y criterio de muestreo estandarizado) y M13 (SPSA), más `modulo_comparativa_caja_negra.py`, `harness_experimentos.py`, `correr_multistart.py`, `correr_astrodf_rs.py`. Importan el simulador de `simulador_corregido/` antes que el de la raíz. Variables: ver plan (12, con pisos). Pruebas de humo: M4, M4RF, M7, M8, M10, M13 corren y respetan los rangos; M11 multi-start en prueba.
+- Parámetros nuevos: `--mu` (defecto 0,25), variables de entorno `HCMS_MU`, `HCMS_ATS_REF` (308,0), `HCMS_LAMBDA`.
+
+Falta (bloquea el benchmark):
+1. **Congelar `simulador_corregido/`** con confirmación del autor, actualizar `SIMULADOR_CONGELADO.json` y `verificar_simulador.py` (hoy comprueba la versión de la raíz, que ya no es la que se usa; las pruebas de humo se hicieron con `ALLOW_SIM_MISMATCH=1`).
+2. **Piloto de μ** (SMAC-SK, 3 seeds, 6 valores) para fijar μ*.
+3. Rehacer la sensibilidad de las variables con el objetivo final (la primera, con 30 semillas, está en `AUDITORIA_MODELO.md`).
+4. Líneas base (incumbente y políticas manuales) y 2×2 con el simulador corregido; `comparar_manual_vs_optimo.py` fue parchado pero no se ejecutó.
 
 ## 3. Decisiones abiertas (las toma el autor)
 
@@ -42,10 +49,10 @@ Estado al 14-dic-2026. Nada de lo marcado "pendiente" debe lanzarse antes de cer
 
 ## 5. Orden de lanzamiento (cuando todo lo anterior esté cerrado)
 
-1. `python verificar_simulador.py` en la máquina de Pelluhue (debe decir OK).
+1. `python verificar_simulador.py` en la máquina de Pelluhue (debe decir OK; antes hay que congelar el simulador corregido).
 2. `pip install -r requirements_analisis.txt` (SMAC-RF exige scikit-learn 1.6.1).
 3. Prueba de humo: `python correr_multistart.py --solo_puntos --n_seeds 3`.
-4. Piloto de λ (bloque B del plan).
+4. Piloto de μ (bloque B del plan): `python modulo_comparativa_caja_negra.py --modulos M7 --mu <valor> ...` o el runner del harness.
 5. Líneas base y 2×2 (bloque A), luego bloques C1, C2, C3.
 6. Multi-start de ASTRO-DF y SPSA: `python correr_multistart.py --modulos M11 M13 --n_seeds 5 --n_cores <N>`.
 

@@ -14,20 +14,43 @@ Restricción: `simulador_clinica_baseline.py` no se modifica. KPI nuevos salen d
 - P4. ¿SMAC-SK tiene menor variabilidad entre corridas que SPSA?
   H4: prueba de varianzas (Levene o Brown-Forsythe) sobre los 15 resultados por método.
 
-## 2. Simulador y KPI
+## 2. Simulador y KPI (actualizado tras la auditoría)
 
-- Congelar un commit (recomendación `0f61a67`; decisión pendiente tras validar contra datos de sept-2025, comparando con `a47ef13`). Cada script registra el hash del archivo.
-- KPI desde `evaluador_kpis.py` (copia de `run_once` que instancia el modelo): ATS de completadores (como hoy), ATS incluyendo censurados (espera acumulada), lista de espera al día 364, atenciones, pacientes distintos atendidos, utilización por recurso.
-- ATS primario: `tts_full_days_mean`. Sensibilidad: ATS con censurados.
+- Simulador: `simulador_corregido/simulador_clinica_baseline.py` (auditado etapa por etapa con el autor; ver `AUDITORIA_MODELO.md`). Aún NO congelado: `SIMULADOR_CONGELADO.json` apunta al simulador anterior (0f61a67). Se congela solo con confirmación del autor; luego se actualiza el hash y `verificar_simulador.py`.
+- El simulador reproduce el régimen jul–sep 2025 de la primera consulta (prueba Mann–Whitney p ≈ 0,7); no reproduce el arranque ene–jun ni está validado estadísticamente en controles (declarar).
+- **KPI principal (se optimiza): ATS penalizado** (`ats_cens_penal_days_mean`). Promedio sobre todos los pacientes (lista inicial con los días ya esperados, lista post-consulta y llegadas del año): terminados → tiempo hasta el alta; abiertos al cierre → espera hasta la semana 52; **salidas sin atención → espera hasta la semana 52** (así salir no mejora el indicador).
+- **Segundo resultado (se reporta y entra al análisis del frente): circuito completo estricto** (`circuito_completo_estricto`): pacientes que terminan su circuito sin haber salido sin atención.
+- Se reportan aparte: ATS con censura sin penalización (`ats_cens_days_mean`), ATS de completados (`tts_full_days_mean`), salidas sin atención (número y espera media), pacientes atendidos, ATS por grupo (`ats_cens_por_grupo`), C(x).
+- Incumbente (50 réplicas, semillas 900000+): ATS penalizado 308,0 (sd 7,4); circuito estricto 796 (sd 89); atendidos 584; salidas sin atención 118; ATS con censura 299,1.
 - Semillas del simulador: bloque propio por etapa, sin solapamiento (búsqueda: 1–10.000; evaluación final: 100.000+; validación: 200.000+).
 
-## 3. Formulación con λ
+### Variables de decisión (12) y rangos (pisos = valor del incumbente en los cuatro exámenes)
 
-- C(x) = (1/7) Σ x_i / x_i,inc sobre los 7 recursos (horas especialista, horas control post, cupos laboratorio, eco matrona, eco UGD, matronas, agentes). Es una razón (C = 1 son los recursos del incumbente); se informa también como porcentaje.
-- Objetivo: J_λ(x) = ATS(x) + λ · (C(x) − 1), con λ en días por unidad de C (cada +10 % de recursos cuesta 0,1·λ días de ATS). El ruido está solo en ATS; C es exacto.
-- Tasas administrativas: mínimo histórico del centro (a obtener) o, si no existe, mínimo 0,05 declarado como limitación; no tienen costo en el modelo.
-- Grilla λ ∈ {1, 2, 5, 10, 20, 50}. Justificación: pendiente del frente de IFORS: −16 días por unidad de C entre C = 1,2 y 1,5; −1,5 entre 1,5 y 1,9. λ < 1,5 reproduce la solución con recursos en los topes; λ > 16 lleva a C ≈ 1,2.
-- λ no se interpreta como precio; se reporta la curva completa, y los resultados principales se dan en un λ pre-especificado (λ* = 10, a confirmar con el piloto).
+| # | Variable | Incumbente | Rango |
+|---|---|---|---|
+| 1 | `cupos_1ra_semana` | Gamma, media 19,9 | 10–40 |
+| 2 | `cupos_control_semana` | Beta, media 39,5 | 20–70 |
+| 3 | `cupos_laboratorio_ugd` | 54 | 54–100 |
+| 4 | `cupos_laboratorio_matrona` | 25 | 25–50 |
+| 5 | `cupos_ecografia_matrona` | 25 | 25–50 |
+| 6 | `cupos_ecografia_ugd` | 25 | 25–50 |
+| 7 | contactabilidad (`pct_no_contactabilidad` = 1 − contactabilidad) | 70 % (0,30) | 70–85 % (0,30–0,15) |
+| 8 | `pct_bloqueo_1ra` | 0,32 | 0,05–0,35 |
+| 9 | `pct_bloqueo_post_control` | 0,34 | 0,05–0,35 |
+| 10 | `pct_consultas_vacias` | 0,30 | 0,05–0,50 |
+| 11 | `num_matronas` | 1 | 1–2 |
+| 12 | `num_agentes_ugd` | 1 | 1–2 |
+
+Fijos (se declaran): publicación de agenda en 5 días hábiles, cirugía 20/semana, espera CRS 60–90 d, control a 30 d, becado 4–6 d, llegadas, lista inicial de 416 pacientes, regla de selección `prioridad_sesgo_nuevos`. El incumbente sortea los cupos de primera consulta (Gamma) y de control (Beta); los algoritmos fijan un número semanal constante (diferencia declarada).
+
+## 3. Formulación con λ estandarizada
+
+- **C(x) = (1/8) Σ x_i / x_inc,i** sobre 8 recursos: cupos de primera consulta, cupos de control, laboratorio UGD, laboratorio matrona, ecografía matrona, ecografía UGD, matronas, agentes. C = 1 son los recursos del incumbente (cupos de 1ra y control del incumbente = medias 19,9 y 39,5). Con los rangos con piso, C ∈ [0,81; 1,70]. Las tasas administrativas (bloqueos, vacías, contactabilidad) no tienen costo en C. Es exacto (sin ruido).
+- **Objetivo estandarizado:** J_μ(x) = ATS_pen(x)/ATS_REF + μ·(C(x) − 1), con ATS_REF = 308,0 días (ATS penalizado del incumbente, fijo). En el código se usa en días: J = ATS_pen + μ·ATS_REF·(C − 1), es decir λ = μ·ATS_REF días por unidad de C. μ se lee como "fracción del ATS del incumbente que vale cada unidad de recursos". Variables de entorno: `HCMS_MU` (defecto 0,25), `HCMS_ATS_REF`, `HCMS_LAMBDA` (fuerza λ directo). En `modulo_comparativa_caja_negra.py`: `--mu`.
+- **Por qué no la grilla de IFORS (λ 1–50):** con el simulador corregido, subir los cupos de control de 20 a 70 compra ≈ −480 días de ATS por unidad de C, y subir los de primera consulta de 10 a 40 ≈ −69. Con λ ≤ 50 el algoritmo gastaría todos los recursos (cuestan casi nada).
+- **Grilla de μ:** {0,05; 0,1; 0,25; 0,5; 1; 2} → λ ≈ {15, 31, 77, 154, 308, 616} días/unidad de C. Cubre las dos pendientes (69 y 480). μ* se fija con el piloto (Fase B) y se confirma con el autor antes de la Fase C; mientras tanto el defecto es μ = 0,25.
+- ASTRO-DF: el criterio de muestreo adaptativo κΔ²/√λk se evalúa sobre J/ATS_REF (si no, con σ ≈ 7 días siempre alcanza n_max = 30 réplicas por punto y no cabe ni una iteración en 300 réplicas). Presupuesto: `max_reps` (cuenta réplicas reales; no se inicia una iteración si el costo de la anterior excede lo que queda).
+- Riesgo declarado: el ATS global puede mejorar a costa de un grupo (ocurría al recortar exámenes de matrona); los pisos lo evitan, y se reporta `ats_cens_por_grupo`.
 
 ## 4. Fases
 
@@ -78,15 +101,23 @@ Restricción: `simulador_clinica_baseline.py` no se modifica. KPI nuevos salen d
 - Validez externa: un solo servicio; supuestos de pesos iguales en C; las tasas administrativas no tienen costo.
 - Reproducibilidad: registrar commit del repositorio, hash del simulador, lista de semillas, versión de SMAC/ConfigSpace/scikit-learn (SMAC-RF requiere scikit-learn 1.6.1), y los JSON por corrida.
 
-## 7. Cómputo
+## 7. Cómputo (estimado con el simulador corregido)
 
-Unidad medida en IFORS: ~17 h por (método, seed) con 150 réplicas. Con 300 réplicas el costo se duplica (~34 h; ASTRO-DF más). Cifras con la unidad de 17 h; multiplicar por 2 para 300 réplicas. Cada bloque:
-- B (piloto): 3 seeds × 6 λ × 17 h ≈ 306 h.
-- C1: 3 métodos × 2 λ × 15 seeds ≈ 1.530 h.
-- C2: 4 métodos × 15 seeds ≈ 1.020 h.
-- C3 (resto de la grilla): 4 λ extra × 15 seeds ≈ 1.020 h (o 340 h con 5 seeds).
-- Total ≈ 2.900–3.900 h-corrida con 150 réplicas; ≈ 5.800–7.800 h con 300. El tiempo real es ese total dividido entre el número de corridas en paralelo.
-- Cuello de botella del simulador: `_book_from_pool` reintenta cada 10 min simulados; más pacientes esperando cupos de exámenes = más lento. No se acelera sin cambiar el modelo.
+Medido en este entorno (4 núcleos): una réplica de 52 semanas tarda ≈ 1,8–2,1 s por núcleo (50 réplicas con 3 procesos: 35 s). La agenda anticipada de exámenes y el simulador corregido son ≈ 50 veces más rápidos que en IFORS (≈ 17 h por corrida con 150 réplicas).
+
+Por corrida (método, seed), con 300 réplicas: ≈ 10 min de simulación + reevaluación con 50 réplicas (≈ 1,5 min) + sobrecosto del algoritmo (SMAC-RF/SK/KGCP ajustan modelos; en las pruebas de humo el sobrecosto fue pequeño). Se toma 15 min por corrida como valor de planificación (20 min para ASTRO-DF, pendiente de medir).
+
+| Bloque | Corridas | Horas-núcleo |
+|---|---|---|
+| A. Líneas base y 2×2 (≈ 7 configuraciones × 50 réplicas) | 7 × 50 réplicas | 0,2 |
+| B. Piloto: SMAC-SK, 3 seeds × 6 μ | 18 | 4,5 |
+| C1. SMAC-SK, SPSA, SMAC-GP × 2 μ × 15 seeds | 90 | 22,5 |
+| C2. SMAC-RF, SK-Adaptive, SK-KGCP, ASTRO-DF × 15 seeds | 60 | 16 |
+| C3. SMAC-SK, 4 μ restantes × 15 seeds | 60 | 15 |
+| E. Persistencia 3 años (3 políticas × 20 réplicas) | — | 0,7 |
+| **Total** | | **≈ 59 h-núcleo** |
+
+Tiempo real = total / núcleos: 4 núcleos ≈ 15 h; 8 núcleos ≈ 7,5 h; 16 núcleos ≈ 3,7 h (agregar 25 % de margen). La corrida es reanudable (JSON por corrida). Las cifras de ASTRO-DF y SPSA multi-start se actualizan tras la prueba de humo.
 
 ## 8. Orden de ejecución
 
@@ -99,8 +130,12 @@ Unidad medida en IFORS: ~17 h por (método, seed) con 150 réplicas. Con 300 ré
 
 ## 9. Pendientes para que sea ejecutable
 
+Cerrado: lista inicial (416, datos del autor), 20 % de exámenes previos, 12 variables y rangos, KPI definitivos, objetivo estandarizado J_μ (implementado en el simulador y en los módulos), módulos optimizadores actualizados (pruebas de humo OK).
+
+Abierto (decide el autor):
+- **Congelar `simulador_corregido/`** (nuevo hash en `SIMULADOR_CONGELADO.json`, y `verificar_simulador.py` apuntando a él). Hoy `verificar_simulador.py` comprueba el simulador de la raíz (0f61a67), que ya no es el que importan los módulos.
+- μ* (tras el piloto) y la grilla de μ.
 - Margen de no inferioridad δ (con el centro).
 - Mínimo histórico de las tasas administrativas.
-- Aclaración de la lista inicial (388 en código frente a 318 en el texto).
-- Aclaración del 20 % frente al 30 % de exámenes previos a la primera consulta.
 - Núcleos disponibles en la máquina de Pelluhue (determina el tiempo real).
+- Validación del simulador corregido contra sept-2025 (ya hecha para primera consulta jul–sep; declarar limitaciones).

@@ -29,12 +29,12 @@ from scipy import stats
 # Mapeo variable de decisión → campo de SimConfig  (idéntico a _re_evaluar)
 # ──────────────────────────────────────────────────────────────────────────────
 def aplicar_incumbente(cfg, inc):
-    cfg.fixed_weekly_capacity        = int(round(inc["horas_especialista_1ra"])); cfg.use_fixed_weekly_capacity = True
-    cfg.fixed_post_control_capacity  = int(round(inc["horas_control_post"]));     cfg.use_fixed_post_control_hours = True
+    cfg.fixed_weekly_capacity        = int(round(inc["cupos_1ra_semana"])); cfg.use_fixed_weekly_capacity = True
+    cfg.fixed_post_control_capacity  = int(round(inc["cupos_control_semana"]));     cfg.use_fixed_post_control_hours = True
     cfg.ugd_lab_per_week             = int(round(inc["cupos_laboratorio_ugd"]))
     cfg.mat_us_per_week              = int(round(inc["cupos_ecografia_matrona"]))
     cfg.ugd_us_per_week              = int(round(inc["cupos_ecografia_ugd"]))
-    cfg.publish_lead_workdays        = int(round(inc["dias_publicacion"]))
+    cfg.publish_lead_workdays        = int(round(inc["cupos_laboratorio_matrona"]))
     cfg.blocked_pct                  = float(inc["pct_bloqueo_1ra"])
     cfg.empty_control_p_ugd          = float(inc["pct_consultas_vacias"])
     cfg.matrona_capacity             = int(round(inc["num_matronas"]))
@@ -103,7 +103,7 @@ def _worker_eval(q, idx, seed, cfg_dict):
         from simulador_clinica_baseline import run_once, SimConfig
         cfg = SimConfig(**cfg_dict)
         res = run_once(seed_offset=seed, cfg=cfg)
-        q.put((idx, float(res.get("tts_full_days_mean", float("nan"))),
+        q.put((idx, float(res.get("J_hcms", float("nan"))),
                     float(res.get("total_atenciones", float("nan")))))
     except Exception:
         q.put((idx, float("nan"), float("nan")))
@@ -293,12 +293,12 @@ def analisis_varianza(filas):
 
 # mapeo campo SimConfig → variable de decisión (para mostrar qué cambia cada opción)
 _F2V_DEC = {
-    "fixed_weekly_capacity": "horas_especialista_1ra",
-    "fixed_post_control_capacity": "horas_control_post",
+    "fixed_weekly_capacity": "cupos_1ra_semana",
+    "fixed_post_control_capacity": "cupos_control_semana",
     "ugd_lab_per_week": "cupos_laboratorio_ugd",
     "mat_us_per_week": "cupos_ecografia_matrona",
     "ugd_us_per_week": "cupos_ecografia_ugd",
-    "publish_lead_workdays": "dias_publicacion",
+    "publish_lead_workdays": "cupos_laboratorio_matrona",
     "matrona_capacity": "num_matronas",
     "agent_capacity": "num_agentes_ugd",
     "blocked_pct": "pct_bloqueo_1ra",

@@ -324,6 +324,11 @@ class SimConfig:
     # AUDITORIA etapa 12: controles adicionales por paciente (escenarios de incertidumbre). 0.0 = un control y alta (actual);
     # n medio de controles = 1/(1-p): 0.5 -> 2; 0.75 -> 4
     control_extra_p:           float = 0.0
+    # HCMS: peso lambda (dias de ATS por unidad de C) del objetivo J = ATS_penalizado + lambda*(C-1); se puede fijar con la variable de entorno HCMS_LAMBDA
+    lambda_hcms:              float = 77.0   # = mu * ats_ref_hcms (mu=0.25)
+    # Estandarizacion: J = ATS_pen + mu*ATS_REF*(C-1) (en dias) <=> J/ATS_REF = ATS_pen/ATS_REF + mu*(C-1). ATS_REF = ATS penalizado del incumbente (a fijar con 50 replicas).
+    ats_ref_hcms:             float = 308.0   # ATS penalizado del incumbente (50 replicas, semillas 900000+): 308,0 (sd 7,4)
+    mu_hcms:                  float = 0.25
     control_extra_gap_days:    float = 30.0
     control_extra_max:         int   = 8
     endo_followup_gap_days:    float = 182.0
@@ -2694,6 +2699,20 @@ class ClinicModelAdjusted(ClinicModelBase):
 # ========================
 # Una réplica
 # ========================
+# Indice de recursos C(x) (HCMS): promedio de x_i / x_incumbente,i sobre 8 recursos.
+# C = 1 son los recursos del incumbente. Los cupos de primera consulta y control del incumbente son la media de sus distribuciones.
+_INC_RECURSOS = {'cupos_1ra': 19.9, 'cupos_control': 39.5, 'lab_ugd': 54.0, 'lab_matrona': 25.0,
+                 'eco_matrona': 25.0, 'eco_ugd': 25.0, 'matronas': 1.0, 'agentes': 1.0}
+
+def indice_recursos(cfg) -> float:
+    x1 = float(cfg.fixed_weekly_capacity) if cfg.use_fixed_weekly_capacity else _INC_RECURSOS['cupos_1ra']
+    x2 = float(cfg.fixed_post_control_capacity) if cfg.use_fixed_post_control_hours else _INC_RECURSOS['cupos_control']
+    xs = {'cupos_1ra': x1, 'cupos_control': x2, 'lab_ugd': cfg.ugd_lab_per_week, 'lab_matrona': cfg.mat_lab_per_week,
+          'eco_matrona': cfg.mat_us_per_week, 'eco_ugd': cfg.ugd_us_per_week,
+          'matronas': cfg.matrona_capacity, 'agentes': cfg.agent_capacity}
+    return float(sum(xs[k] / _INC_RECURSOS[k] for k in xs) / len(xs))
+
+
 def run_once(seed_offset=0, cfg: SimConfig = None):
     cfg = cfg or CFG
     rng = np.random.RandomState(cfg.random_seed_base + seed_offset)
@@ -2795,6 +2814,12 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
     res["circuito_completo_estricto"] = len(model.completo_ok)
     _ex = [model.exit_time[p_] - model._pat_by_pid[p_].enqueued_at for p_ in model.sin_atencion if p_ in model.exit_time]
     res["sin_atencion_espera_media_days"] = mins_to_days(mean(_ex)) if _ex else 0.0
+    import os as _os2
+    _ref = float(_os2.environ.get("HCMS_ATS_REF", cfg.ats_ref_hcms))
+    _mu = float(_os2.environ.get("HCMS_MU", cfg.mu_hcms))
+    _lam = float(_os2.environ["HCMS_LAMBDA"]) if "HCMS_LAMBDA" in _os2.environ else _mu * _ref   # lambda en dias por unidad de C
+    res["C_recursos"] = indice_recursos(cfg)
+    res["J_hcms"] = res["ats_cens_penal_days_mean"] + _lam * (res["C_recursos"] - 1.0)
     res["ats_cens_days_mean"]     = mins_to_days(mean(w_all))
     res["ats_cens_inicial_days"]  = mins_to_days(mean(w_ini))
     res["ats_cens_nuevos_days"]   = mins_to_days(mean(w_new))

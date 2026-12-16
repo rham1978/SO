@@ -26,7 +26,7 @@ Uso recomendado:
   2. Pasar incumbente de M10 como punto inicial de M11
   3. M11 refina localmente con convergencia certificada
 
-Indicador fijo : tts_full_days_mean
+Indicador fijo : J_hcms
 Gráficos       : convergencia + tiempo + réplicas adaptativas + Δ trust-region
 Paralelismo    : réplicas de cada punto se ejecutan con ProcessPoolExecutor
 
@@ -37,6 +37,13 @@ Uso:
 ===============================================================================
 """
 
+# HCMS: usar el simulador corregido (simulador_corregido/) antes que el de la raiz
+import sys as _s, os as _o
+_D = _o.path.dirname(_o.path.abspath(__file__)); _SC = _o.path.join(_D, 'simulador_corregido')
+for _p in (_D, _SC):
+    while _p in _s.path: _s.path.remove(_p)
+    _s.path.insert(0, _p)
+_s.path.remove(_SC); _s.path.insert(0, _SC)
 import logging
 import json
 import time
@@ -103,13 +110,13 @@ def _aplicar_config_a_cfg(config, cfg_base):
     cfg = copy.deepcopy(cfg_base)
 
     # 1. Slots/sem primera consulta
-    if "horas_especialista_1ra" in config:
-        cfg.fixed_weekly_capacity     = int(config["horas_especialista_1ra"])
+    if "cupos_1ra_semana" in config:
+        cfg.fixed_weekly_capacity     = int(config["cupos_1ra_semana"])
         cfg.use_fixed_weekly_capacity = True
 
     # 2. Pac/sem control post
-    if "horas_control_post" in config:
-        cfg.fixed_post_control_capacity  = int(config["horas_control_post"])
+    if "cupos_control_semana" in config:
+        cfg.fixed_post_control_capacity  = int(config["cupos_control_semana"])
         cfg.use_fixed_post_control_hours = True
 
     # 3. Cupos laboratorio UGD
@@ -125,8 +132,8 @@ def _aplicar_config_a_cfg(config, cfg_base):
         cfg.ugd_us_per_week = int(config["cupos_ecografia_ugd"])
 
     # 6. Días publicación anticipada
-    if "dias_publicacion" in config:
-        cfg.publish_lead_workdays = int(config["dias_publicacion"])
+    if "cupos_laboratorio_matrona" in config:
+        cfg.mat_lab_per_week = int(config["cupos_laboratorio_matrona"])
 
     # 7. % Bloqueo 1ra consulta
     if "pct_bloqueo_1ra" in config:
@@ -175,29 +182,29 @@ def crear_espacio_configuracion(seed: int = 42):
     cs = ConfigurationSpace(seed=seed)
     cs.add([
         # 1. Slots/sem primera consulta (SimConfig: fixed_weekly_capacity, baseline=16)
-        IntHP("horas_especialista_1ra",     lower=8,    upper=30,  default_value=16),
+        IntHP("cupos_1ra_semana",     lower=10,   upper=40,  default_value=20),
         # 2. Pac/sem control post (SimConfig: fixed_post_control_capacity, baseline=40)
-        IntHP("horas_control_post",         lower=20,   upper=70,  default_value=40),
+        IntHP("cupos_control_semana",         lower=20,   upper=70,  default_value=40),
         # 3. Cupos lab UGD/sem (SimConfig: ugd_lab_per_week, baseline=54)
-        IntHP("cupos_laboratorio_ugd",      lower=20,   upper=100, default_value=54),
+        IntHP("cupos_laboratorio_ugd",      lower=54,   upper=100, default_value=54),
         # 4. Cupos eco matrona/sem (SimConfig: mat_us_per_week, baseline=25)
-        IntHP("cupos_ecografia_matrona",    lower=10,   upper=50,  default_value=25),
+        IntHP("cupos_ecografia_matrona",    lower=25,   upper=50,  default_value=25),
         # 5. Cupos eco UGD/sem (SimConfig: ugd_us_per_week, baseline=25)
-        IntHP("cupos_ecografia_ugd",        lower=10,   upper=50,  default_value=25),
-        # 6. Días publicación anticipada (SimConfig: publish_lead_workdays, baseline=5)
-        IntHP("dias_publicacion",           lower=1,    upper=10,  default_value=5),
+        IntHP("cupos_ecografia_ugd",        lower=25,   upper=50,  default_value=25),
+        # 6. Cupos laboratorio matrona/sem (SimConfig: mat_lab_per_week, baseline=25; piso = incumbente)
+        IntHP("cupos_laboratorio_matrona",           lower=25,   upper=50,  default_value=25),
         # 7. % Bloqueo 1ra (SimConfig: blocked_pct, baseline=0.32)
-        FloatHP("pct_bloqueo_1ra",          lower=0.05, upper=0.50, default_value=0.32),
+        FloatHP("pct_bloqueo_1ra",          lower=0.05, upper=0.35, default_value=0.32),
         # 8. % Consultas vacías UGD (SimConfig: empty_control_p_ugd, baseline=0.30)
         FloatHP("pct_consultas_vacias",     lower=0.05, upper=0.50, default_value=0.30),
         # 9. Número matronas (SimConfig: matrona_capacity, baseline=1)
-        IntHP("num_matronas",               lower=1,    upper=4,   default_value=1),
+        IntHP("num_matronas",               lower=1,    upper=2,   default_value=1),
         # 10. Número agentes UGD (SimConfig: agent_capacity, baseline=1)
-        IntHP("num_agentes_ugd",            lower=1,    upper=4,   default_value=1),
+        IntHP("num_agentes_ugd",            lower=1,    upper=2,   default_value=1),
         # 11. % No contactabilidad (SimConfig: not_contactable_p, baseline=0.15)
-        FloatHP("pct_no_contactabilidad",   lower=0.05, upper=0.50, default_value=0.15),
+        FloatHP("pct_no_contactabilidad",   lower=0.15, upper=0.30, default_value=0.30),
         # 12. % Bloqueo post-control (SimConfig: blocked_pct_post_control, baseline=0.34)
-        FloatHP("pct_bloqueo_post_control", lower=0.05, upper=0.50, default_value=0.34),
+        FloatHP("pct_bloqueo_post_control", lower=0.05, upper=0.35, default_value=0.34),
     ])
     return cs
 
@@ -205,23 +212,23 @@ def crear_espacio_configuracion(seed: int = 42):
 # Dimensión del espacio
 _DIM = 12
 _PARAM_NAMES = [
-    "horas_especialista_1ra", "horas_control_post", "cupos_laboratorio_ugd",
-    "cupos_ecografia_matrona", "cupos_ecografia_ugd", "dias_publicacion",
+    "cupos_1ra_semana", "cupos_control_semana", "cupos_laboratorio_ugd",
+    "cupos_ecografia_matrona", "cupos_ecografia_ugd", "cupos_laboratorio_matrona",
     "pct_bloqueo_1ra", "pct_consultas_vacias", "num_matronas",
     "num_agentes_ugd", "pct_no_contactabilidad", "pct_bloqueo_post_control",
 ]
 _BASELINES = {
-    "horas_especialista_1ra":   16,
-    "horas_control_post":       40,
+    "cupos_1ra_semana":   20,
+    "cupos_control_semana":       40,
     "cupos_laboratorio_ugd":    54,
     "cupos_ecografia_matrona":  25,
     "cupos_ecografia_ugd":      25,
-    "dias_publicacion":         5,
+    "cupos_laboratorio_matrona":         25,
     "pct_bloqueo_1ra":          0.32,
     "pct_consultas_vacias":     0.30,
     "num_matronas":             1,
     "num_agentes_ugd":          1,
-    "pct_no_contactabilidad":   0.15,
+    "pct_no_contactabilidad":   0.30,
     "pct_bloqueo_post_control": 0.34,
 }
 
@@ -281,18 +288,18 @@ class AdaptiveReplicationPolicy:
         """Convierte un config dict a vector [0,1]^d usando los rangos del espacio."""
         # Rangos hardcoded del espacio de configuración (igual que crear_espacio_configuracion)
         _RANGES = {
-            "horas_especialista_1ra":   (8,    30),
-            "horas_control_post":       (20,   70),
-            "cupos_laboratorio_ugd":    (20,  100),
-            "cupos_ecografia_matrona":  (10,   50),
-            "cupos_ecografia_ugd":      (10,   50),
-            "dias_publicacion":         (1,    10),
-            "pct_bloqueo_1ra":          (0.05, 0.50),
+            "cupos_1ra_semana":   (10,   40),
+            "cupos_control_semana":       (20,   70),
+            "cupos_laboratorio_ugd":    (54,  100),
+            "cupos_ecografia_matrona":  (25,   50),
+            "cupos_ecografia_ugd":      (25,   50),
+            "cupos_laboratorio_matrona":         (25,   50),
+            "pct_bloqueo_1ra":          (0.05, 0.35),
             "pct_consultas_vacias":     (0.05, 0.50),
-            "num_matronas":             (1,     4),
-            "num_agentes_ugd":          (1,     4),
-            "pct_no_contactabilidad":   (0.05, 0.50),
-            "pct_bloqueo_post_control": (0.05, 0.50),
+            "num_matronas":             (1,     2),
+            "num_agentes_ugd":          (1,     2),
+            "pct_no_contactabilidad":   (0.15, 0.30),
+            "pct_bloqueo_post_control": (0.05, 0.35),
         }
         keys = sorted(_RANGES.keys())
         vec  = []
@@ -383,7 +390,7 @@ def evaluar_configuracion_sk_adaptive(
     policy:     "AdaptiveReplicationPolicy",
     seed:       int   = 0,
     seed_base:  int   = 202,
-    objetivo:   str   = "tts_full_days_mean",
+    objetivo:   str   = "J_hcms",
     n_workers:  int   = 0,
 ) -> float:
     """
@@ -461,18 +468,18 @@ class REVIReplicationPolicy:
 
     # Rangos del espacio — compartidos con AdaptiveReplicationPolicy
     _RANGES = {
-        "horas_especialista_1ra":   (8,    30),
-        "horas_control_post":       (20,   70),
-        "cupos_laboratorio_ugd":    (20,  100),
-        "cupos_ecografia_matrona":  (10,   50),
-        "cupos_ecografia_ugd":      (10,   50),
-        "dias_publicacion":         (1,    10),
-        "pct_bloqueo_1ra":          (0.05, 0.50),
+        "cupos_1ra_semana":   (10,   40),
+        "cupos_control_semana":       (20,   70),
+        "cupos_laboratorio_ugd":    (54,  100),
+        "cupos_ecografia_matrona":  (25,   50),
+        "cupos_ecografia_ugd":      (25,   50),
+        "cupos_laboratorio_matrona":         (25,   50),
+        "pct_bloqueo_1ra":          (0.05, 0.35),
         "pct_consultas_vacias":     (0.05, 0.50),
-        "num_matronas":             (1,     4),
-        "num_agentes_ugd":          (1,     4),
-        "pct_no_contactabilidad":   (0.05, 0.50),
-        "pct_bloqueo_post_control": (0.05, 0.50),
+        "num_matronas":             (1,     2),
+        "num_agentes_ugd":          (1,     2),
+        "pct_no_contactabilidad":   (0.15, 0.30),
+        "pct_bloqueo_post_control": (0.05, 0.35),
     }
 
     def __init__(
@@ -611,7 +618,7 @@ def evaluar_configuracion_sk_revi(
     policy:    "REVIReplicationPolicy",
     seed:      int = 0,
     seed_base: int = 202,
-    objetivo:  str = "tts_full_days_mean",
+    objetivo:  str = "J_hcms",
     n_workers: int = 0,
 ) -> float:
     """
@@ -684,7 +691,7 @@ def evaluar_configuracion_sk(
     seed:       int   = 0,
     n_corridas: int   = 3,
     seed_base:  int   = 202,
-    objetivo:   str   = "tts_full_days_mean",
+    objetivo:   str   = "J_hcms",
     pesos_kpi:  dict  = None,
     budget:     float = None,
     n_workers:  int   = 0,
@@ -1703,7 +1710,7 @@ def optimizar(
     n_corridas_eval: int   = 3,
     seed:            int   = 42,
     seed_base_modelo:int   = 202,
-    objetivo:        str   = "tts_full_days_mean",
+    objetivo:        str   = "J_hcms",
     pesos_kpi:       dict  = None,
     output_dir:      str   = None,
     guardar_json:    str   = None,
@@ -1959,6 +1966,7 @@ def optimizar(
         ei_history         = ei_hist,
     )
 
+    resultado.reps_total = int(_ASTRO_REPS['used'])   # HCMS
     out = asdict(resultado)
     with open(guardar_json, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
@@ -2157,7 +2165,7 @@ def comparar_sk_vs_rf(
     n_corridas_eval: int  = 3,
     seed:            int  = 42,
     seed_base_modelo:int  = 202,
-    objetivo:        str  = "tts_full_days_mean",
+    objetivo:        str  = "J_hcms",
 ) -> dict:
     """Corre hpo_sk y hpo (RF) con los mismos parámetros y compara."""
     resultados = {}
@@ -2213,7 +2221,7 @@ def evaluar_incumbente(
     incumbente:   dict,
     n_corridas:   int  = 10,
     seed_base:    int  = 300,
-    objetivo:     str  = "tts_full_days_mean",
+    objetivo:     str  = "J_hcms",
     guardar_json: str  = "evaluacion_incumbente_sk.json",
     n_workers:    int  = 0,
 ) -> dict:
@@ -2303,26 +2311,26 @@ def mostrar_espacio():
 
 # Rangos del espacio de búsqueda (idénticos a crear_espacio_configuracion)
 _ASTRO_RANGES = {
-    "horas_especialista_1ra":   (8,    30),
-    "horas_control_post":       (20,   70),
-    "cupos_laboratorio_ugd":    (20,  100),
-    "cupos_ecografia_matrona":  (10,   50),
-    "cupos_ecografia_ugd":      (10,   50),
-    "dias_publicacion":         (1,    10),
-    "pct_bloqueo_1ra":          (0.05, 0.50),
+    "cupos_1ra_semana":   (10,   40),
+    "cupos_control_semana":       (20,   70),
+    "cupos_laboratorio_ugd":    (54,  100),
+    "cupos_ecografia_matrona":  (25,   50),
+    "cupos_ecografia_ugd":      (25,   50),
+    "cupos_laboratorio_matrona":         (25,   50),
+    "pct_bloqueo_1ra":          (0.05, 0.35),
     "pct_consultas_vacias":     (0.05, 0.50),
-    "num_matronas":             (1,     4),
-    "num_agentes_ugd":          (1,     4),
-    "pct_no_contactabilidad":   (0.05, 0.50),
-    "pct_bloqueo_post_control": (0.05, 0.50),
+    "num_matronas":             (1,     2),
+    "num_agentes_ugd":          (1,     2),
+    "pct_no_contactabilidad":   (0.15, 0.30),
+    "pct_bloqueo_post_control": (0.05, 0.35),
 }
 _ASTRO_PARAM_NAMES = sorted(_ASTRO_RANGES.keys())
 _ASTRO_D          = len(_ASTRO_PARAM_NAMES)           # 12 dimensiones
 # Parámetros enteros (se redondean al mover x)
 _ASTRO_INT_PARAMS = {
-    "horas_especialista_1ra", "horas_control_post",
+    "cupos_1ra_semana", "cupos_control_semana",
     "cupos_laboratorio_ugd",  "cupos_ecografia_matrona",
-    "cupos_ecografia_ugd",    "dias_publicacion",
+    "cupos_ecografia_ugd",    "cupos_laboratorio_matrona",
     "num_matronas",           "num_agentes_ugd",
 }
 
@@ -2348,6 +2356,9 @@ def _cfg_to_norm(cfg: dict) -> np.ndarray:
     return np.clip(x, 0.0, 1.0)
 
 
+_ASTRO_REPS = {'used': 0}   # HCMS: replicas del simulador consumidas por la corrida en curso
+
+
 def _astro_eval_point(
     x_norm:    np.ndarray,
     n:         int,
@@ -2362,6 +2373,7 @@ def _astro_eval_point(
     Usa paralelismo si n_workers > 1.
     Retorna (media, sigma, valores).
     """
+    _ASTRO_REPS['used'] += int(n)
     _, CFG_base, _, _, _ = _importar_baseline()
     cfg_dict_real = _norm_to_cfg(x_norm)
 
@@ -2373,12 +2385,12 @@ def _astro_eval_point(
     })
     # Mapear nombres del espacio a SimConfig
     nombre_map = {
-        "horas_especialista_1ra":   ("use_fixed_weekly_capacity", "fixed_weekly_capacity"),
-        "horas_control_post":       ("use_fixed_post_control_hours", "fixed_post_control_capacity"),
+        "cupos_1ra_semana":   ("use_fixed_weekly_capacity", "fixed_weekly_capacity"),
+        "cupos_control_semana":       ("use_fixed_post_control_hours", "fixed_post_control_capacity"),
         "cupos_laboratorio_ugd":    (None, "ugd_lab_per_week"),
         "cupos_ecografia_matrona":  (None, "mat_us_per_week"),
         "cupos_ecografia_ugd":      (None, "ugd_us_per_week"),
-        "dias_publicacion":         (None, "publish_lead_workdays"),
+        "cupos_laboratorio_matrona":         (None, "mat_lab_per_week"),
         "pct_bloqueo_1ra":          (None, "blocked_pct"),
         "pct_consultas_vacias":     (None, "empty_control_p_ugd"),
         "num_matronas":             (None, "matrona_capacity"),
@@ -2472,6 +2484,9 @@ def _astro_adaptive_n(
     while len(valores) < n_max:
         sigma_now = float(np.std(valores, ddof=1)) if len(valores) > 1 else 1e9
         se_now    = sigma_now / np.sqrt(len(valores))
+        # HCMS: J_hcms esta en dias; el umbral kappa*delta^2/sqrt(lambda_k) se define sobre el objetivo estandarizado (J/ATS_REF)
+        if objetivo == 'J_hcms':
+            se_now = se_now / float(os.environ.get('HCMS_ATS_REF', 308.0))
         if se_now <= umbral:
             break
         # Añadir 1 réplica más
@@ -2535,7 +2550,7 @@ def _astro_cauchy_step(g: np.ndarray, delta: float) -> np.ndarray:
 @dataclass
 class ResultadoASTRODF:
     """Resultado de la optimización ASTRO-DF."""
-    objetivo:          str   = "tts_full_days_mean"
+    objetivo:          str   = "J_hcms"
     n_iter:            int   = 0
     incumbente:        dict  = field(default_factory=dict)
     costo_incumbente:  float = 0.0
@@ -2563,7 +2578,7 @@ def optimizar_astro_df(
     x0:        dict  = None,
     seed:      int   = 42,
     seed_base: int   = 202,
-    objetivo:  str   = "tts_full_days_mean",
+    objetivo:  str   = "J_hcms",
     pesos_kpi: dict  = None,
     n_workers: int   = 0,
     max_iter:  int   = 200,
@@ -2580,6 +2595,7 @@ def optimizar_astro_df(
     w:         float = 0.5,
     eps_grad:  float = 1e-4,
     guardar_json: str = "resultado_m11_astro_df.json",
+    max_reps:  int   = None,   # HCMS: presupuesto de replicas del simulador (None = sin limite)
 ) -> ResultadoASTRODF:
     """
     ASTRO-DF: Algoritmo 1 del paper, con modelo lineal (Algoritmo 2 simplificado).
@@ -2615,6 +2631,9 @@ def optimizar_astro_df(
     t0_total  = time.time()
     historia  = []
     seed_off  = 0
+    _ASTRO_REPS['used'] = 0
+    _reps_iter_prev = 0
+    _reps_ini_iter = 0
 
     # Evaluar x0 con muestreo adaptativo inicial (λ0 = n_min = 3)
     lambda_k  = 3
@@ -2634,6 +2653,14 @@ def optimizar_astro_df(
 
     for k in range(1, max_iter + 1):
         t_iter = time.time()
+        # HCMS: no empezar una iteracion que, por el costo de la anterior, exceda el presupuesto de replicas
+        if k >= 2:
+            _reps_iter_prev = _ASTRO_REPS['used'] - _reps_ini_iter
+        _reps_ini_iter = _ASTRO_REPS['used']
+        if max_reps is not None and _ASTRO_REPS['used'] + (_reps_iter_prev if k >= 2 else 0) > max_reps:
+            log.info("Presupuesto de replicas agotado: usadas=%d, costo ultima iteracion=%d, tope=%d",
+                     _ASTRO_REPS['used'], _reps_iter_prev, max_reps)
+            break
 
         # λk crece como k^{1+ε} (Assumption 6 del paper, ε=0.1)
         lambda_k = max(3, int(k ** 1.1))
@@ -2812,7 +2839,7 @@ def graficar_astro_df(resultado, guardar_png: str = None, mostrar: bool = False)
     """
     r = resultado.__dict__ if hasattr(resultado, "__dict__") else dict(resultado)
     historia  = r.get("historia_costos", [])
-    objetivo  = r.get("objetivo", "tts_full_days_mean")
+    objetivo  = r.get("objetivo", "J_hcms")
     t_total   = float(r.get("tiempo_seg", 0.0))
     costo_fin = float(r.get("costo_incumbente", float("inf")))
     n_iter    = int(r.get("n_iter", 0))
@@ -2988,7 +3015,7 @@ if __name__ == "__main__":
         x0          = x0,
         seed        = args.seed,
         seed_base   = args.seed_base,
-        objetivo    = "tts_full_days_mean",
+        objetivo    = "J_hcms",
         n_workers   = args.n_workers,
         max_iter    = args.n_iter,
         delta0      = args.delta0,

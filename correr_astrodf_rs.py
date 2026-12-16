@@ -33,6 +33,13 @@ Tiempo estimado (@ 224s por simulación, 4 cores):
 
 from __future__ import annotations
 
+# HCMS: usar el simulador corregido (simulador_corregido/) antes que el de la raiz
+import sys as _s, os as _o
+_D = _o.path.dirname(_o.path.abspath(__file__)); _SC = _o.path.join(_D, 'simulador_corregido')
+for _p in (_D, _SC):
+    while _p in _s.path: _s.path.remove(_p)
+    _s.path.insert(0, _p)
+_s.path.remove(_SC); _s.path.insert(0, _SC)
 import argparse
 import concurrent.futures
 import dataclasses
@@ -88,14 +95,14 @@ def _re_evaluar_incumbente(incumbente_cfg: dict, r_final: int,
 
     try:
         cfg = dataclasses.replace(CFG)
-        cfg.fixed_weekly_capacity        = int(round(incumbente_cfg.get("horas_especialista_1ra", 16)))
+        cfg.fixed_weekly_capacity        = int(round(incumbente_cfg.get("cupos_1ra_semana", 20)))
         cfg.use_fixed_weekly_capacity    = True
-        cfg.fixed_post_control_capacity  = int(round(incumbente_cfg.get("horas_control_post", 40)))
+        cfg.fixed_post_control_capacity  = int(round(incumbente_cfg.get("cupos_control_semana", 40)))
         cfg.use_fixed_post_control_hours = True
         cfg.ugd_lab_per_week             = int(round(incumbente_cfg.get("cupos_laboratorio_ugd", 54)))
         cfg.mat_us_per_week              = int(round(incumbente_cfg.get("cupos_ecografia_matrona", 25)))
         cfg.ugd_us_per_week              = int(round(incumbente_cfg.get("cupos_ecografia_ugd", 25)))
-        cfg.publish_lead_workdays        = int(round(incumbente_cfg.get("dias_publicacion", 5)))
+        cfg.mat_lab_per_week             = int(round(incumbente_cfg.get("cupos_laboratorio_matrona", 25)))
         cfg.blocked_pct                  = float(incumbente_cfg.get("pct_bloqueo_1ra", 0.32))
         cfg.empty_control_p_ugd          = float(incumbente_cfg.get("pct_consultas_vacias", 0.30))
         cfg.matrona_capacity             = int(round(incumbente_cfg.get("num_matronas", 1)))
@@ -109,10 +116,11 @@ def _re_evaluar_incumbente(incumbente_cfg: dict, r_final: int,
         at_vals   = []
         at_f_vals = []
         at_p_vals = []
+        extra = {'ats_pen': [], 'C': [], 'circ': [], 'ats_cens': [], 'sin_at': []}
 
         for r in range(r_final):
             res  = run_once(seed_offset=seed_offset_base + r, cfg=cfg)
-            tts  = float(res.get("tts_full_days_mean",          float("nan")))
+            tts  = float(res.get("J_hcms",          float("nan")))
             at   = float(res.get("total_atenciones",            float("nan")))
             at_f = float(res.get("total_atenciones_first",      float("nan")))
             at_p = float(res.get("total_atenciones_post",       float("nan")))
@@ -121,6 +129,11 @@ def _re_evaluar_incumbente(incumbente_cfg: dict, r_final: int,
             at_f_vals.append(at_f)
             at_p_vals.append(at_p)
             obj_vals.append(tts)
+            extra['ats_pen'].append(float(res.get('ats_cens_penal_days_mean', float('nan'))))
+            extra['C'].append(float(res.get('C_recursos', float('nan'))))
+            extra['circ'].append(float(res.get('circuito_completo_estricto', float('nan'))))
+            extra['ats_cens'].append(float(res.get('ats_cens_days_mean', float('nan'))))
+            extra['sin_at'].append(float(res.get('n_sin_atencion_total', float('nan'))))
 
         def _stats(arr_list, r_final=r_final):
             a = np.array(arr_list, dtype=float)
@@ -143,6 +156,13 @@ def _re_evaluar_incumbente(incumbente_cfg: dict, r_final: int,
             "at_ic95_lo":  at_s["ic95_lo"], "at_ic95_hi":  at_s["ic95_hi"],
             "at_first_media": float(np.nanmean(at_f_vals)),
             "at_post_media":  float(np.nanmean(at_p_vals)),
+            # HCMS: KPI definitivos de la reevaluacion (r_final replicas frescas)
+            "ats_penalizado_media": float(np.nanmean(extra['ats_pen'])),
+            "ats_penalizado_sd":    float(np.nanstd(extra['ats_pen'], ddof=1)) if r_final > 1 else float('nan'),
+            "C_recursos_media":     float(np.nanmean(extra['C'])),
+            "circuito_estricto_media": float(np.nanmean(extra['circ'])),
+            "ats_censurado_media":  float(np.nanmean(extra['ats_cens'])),
+            "salidas_sin_atencion_media": float(np.nanmean(extra['sin_at'])),
         }
         return reeval, kpis
 
@@ -174,12 +194,12 @@ def _correr_rs(macro_seed: int) -> dict:
     PARAM_NAMES  = comp.PARAM_NAMES
     PARAM_RANGES = comp.PARAM_RANGES
     ENTEROS = {
-        "horas_especialista_1ra", "horas_control_post", "cupos_laboratorio_ugd",
-        "cupos_ecografia_matrona", "cupos_ecografia_ugd", "dias_publicacion",
+        "cupos_1ra_semana", "cupos_control_semana", "cupos_laboratorio_ugd",
+        "cupos_ecografia_matrona", "cupos_ecografia_ugd", "cupos_laboratorio_matrona",
         "num_matronas", "num_agentes_ugd",
     }
 
-    objetivo = "tts_full_days_mean"
+    objetivo = "J_hcms"
     n_reps   = 3
     n_trials = B_SIM // n_reps    # 50 puntos × 3 réplicas = 150 evaluaciones
 
@@ -200,14 +220,14 @@ def _correr_rs(macro_seed: int) -> dict:
                 v = int(round(v))
             vals[nombre] = v
 
-        cfg.fixed_weekly_capacity        = int(vals.get("horas_especialista_1ra", 16))
+        cfg.fixed_weekly_capacity        = int(vals.get("cupos_1ra_semana", 20))
         cfg.use_fixed_weekly_capacity    = True
-        cfg.fixed_post_control_capacity  = int(vals.get("horas_control_post", 40))
+        cfg.fixed_post_control_capacity  = int(vals.get("cupos_control_semana", 40))
         cfg.use_fixed_post_control_hours = True
         cfg.ugd_lab_per_week             = int(vals.get("cupos_laboratorio_ugd", 54))
         cfg.mat_us_per_week              = int(vals.get("cupos_ecografia_matrona", 25))
         cfg.ugd_us_per_week              = int(vals.get("cupos_ecografia_ugd", 25))
-        cfg.publish_lead_workdays        = int(vals.get("dias_publicacion", 5))
+        cfg.mat_lab_per_week             = int(vals.get("cupos_laboratorio_matrona", 25))
         cfg.blocked_pct                  = float(vals.get("pct_bloqueo_1ra", 0.32))
         cfg.empty_control_p_ugd          = float(vals.get("pct_consultas_vacias", 0.30))
         cfg.matrona_capacity             = int(vals.get("num_matronas", 1))
@@ -281,7 +301,7 @@ def _correr_m11(macro_seed: int) -> dict:
         seed         = macro_seed,
         max_iter     = max_iter,
         n_workers    = 1,          # CRÍTICO: evita ProcessPoolExecutor anidado
-        objetivo     = "tts_full_days_mean",
+        objetivo     = "J_hcms",
         guardar_json = f"resultado_m11_seed{macro_seed:02d}_tmp.json",
     )
 
