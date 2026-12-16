@@ -35,7 +35,7 @@ Pendiente:
 ## 3. Decisiones abiertas (las toma el autor)
 
 - ~~Margen de no inferioridad δ~~: descartado por el autor (comparaciones con pruebas pareadas al 95 % y Holm).
-- Tasa administrativa mínima aceptable (hoy el rango llega a 0,05 en los bloqueos; si no hay mínimo histórico, declararlo como limitación).
+- ~~Tasa administrativa mínima~~: decidido (autor, 2026-12-16): se deja el rango en 0,05 como mínimo de bloqueos y consultas vacías (contactabilidad máx. 85 %) y se declara como limitación del paper.
 - Confirmar en Pelluhue: 20 hilos (i9-10900K, 10 núcleos físicos); se usan 16 procesos.
 
 ## 4. Paper: pendientes que no dependen de cómputo

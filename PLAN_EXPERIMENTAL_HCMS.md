@@ -189,3 +189,5 @@ Réplicas usadas: 300 exactas en las tres. Referencia del GP (400 configuracione
 ### 10.3 Piloto SPSA (3 seeds, μ* = 0,25)
 
 Réplicas usadas: 290 exactas (19 iteraciones × 15 + 5). J reevaluado 274,4 / 275,9 / 274,7 (sd 2,5); ATS penalizado 263,5 / 212,1 / 262,4 y C 1,14 / 1,83 / 1,16: tres puntos de partida distintos terminan en soluciones distintas con el mismo J (la seed 1 compra ATS con muchos recursos, las otras dos ahorran recursos). Quedan ≈ 10 % por encima de SMAC-SK (J 252–264) con este presupuesto, como se esperaba de un método local con 19 iteraciones. Cupos de control en 70 (máximo del rango) en las tres.
+
+**Decisión (autor, 2026-12-16):** el mínimo de las tasas administrativas queda en 0,05 (bloqueo 1ra, bloqueo post-control, consultas vacías) y la contactabilidad máxima en 85 %; no existe un mínimo histórico, y se declara como limitación (las soluciones que llegan a estos extremos requieren un esfuerzo de gestión que no está medido).
