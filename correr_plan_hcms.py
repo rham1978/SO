@@ -51,7 +51,8 @@ def _smac_runner(metodo):
         os.environ["HCMS_COUNT_FILE"] = cf
         try:
             if metodo == "M8":
-                n_trials = max(10, round(b / 3.0))   # replicas adaptativas 2-6: se ajusta con el conteo real
+                # M8: warmup de 10 configs con 2 reps y despues 2-6 reps (media esperada ~4): 10 + (b-20)/4 = 80 trials para b=300
+                n_trials = max(10, round(10 + (b - 20) / 4.0))
                 res = comp.run_m8_sk_adaptativo(n_trials=n_trials, n_corridas=2, seed=macro_seed)
             else:
                 fn = {"M4": comp.run_m4_blackbox, "M4RF": comp.run_m4rf_hpo,
