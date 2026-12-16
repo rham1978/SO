@@ -338,3 +338,9 @@ KPI de diagnóstico agregados (sin cambiar el comportamiento): `n_sin_atencion_t
 - La definición actual `n_salidas_sin_atencion` (94 en base) solo cuenta contacto fallido; las salidas por bloqueos agotados (3 reagendamientos) y fallas de la ruta de diagnóstico especial no se contaban (total real 114).
 - Con la regla penalizada la contactabilidad 85 % mejora el ATS (309,7 → 305,1); con la regla actual lo empeoraba (301,0 → 302,5). La regla corrige el signo.
 - El circuito completo actual restaba las salidas de primera consulta que nunca estaban en la cuenta: el valor correcto es el estricto.
+
+## Decisión (autor): KPI definitivos
+- KPI principal: ATS penalizado (`ats_cens_penal_days_mean`): salidas sin atención cuentan espera hasta el cierre (semana 52); incluye días ya esperados en backlog.
+- Segundo objetivo del Pareto: `circuito_completo_estricto`.
+- Reportados aparte: ATS con censura sin penalización (`ats_cens_days_mean`), ATS de completados, salidas sin atención (número y espera media), pacientes atendidos, ATS por grupo.
+- Pendiente: actualizar módulos optimizadores (12 variables y rangos con pisos, KPI definitivos), recalcular C(x) y sensibilidad, congelar el simulador con confirmación del autor.
