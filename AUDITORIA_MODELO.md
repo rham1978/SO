@@ -187,3 +187,9 @@ Mann–Whitney tiempo en simulación: iniciales p=0.0004 (KS 0.20); nuevos p=0.0
 ## Validación del backlog inicial con las edades al corte 30-sep (416 valores entregados por el usuario)
 Real (usuario): n=416, media 113.6, mediana 110, p10 20, p90 216, máx 264. (Mi reconstrucción propia daba 389 esperando, media 118; el usuario entrega 416 pacientes en lista al 30-sep → ~7 % más que los 388 del modelo.)
 Modelo (Beta calibradas, muestra grande): media 108.3, mediana 101, p10 17, p90 212, máx 269. KS D=0.058 p=0.125; Mann–Whitney p=0.165 → no se rechaza igualdad. La diferencia de media (113.6 vs 108.3, −5 d) es pequeña. Pendiente decidir si el tamaño del backlog se sube de 388 a 416.
+
+## Validación primera consulta jul–sep 2025 (modelo con lista real al 30-jun, cupos x1.0, 30 semillas)
+Real: llegadas 18.2/sem (71 % alta); atendidos 11.4/sem (87 % alta); salidas sin atención 1.1/sem; lista final 394 (64 % alta); espera atendidos 85/59/200 (media/mediana/p90).
+Modelo prioridad estricta + azar: llegadas 18.2 (64 % alta); atendidos 9.0/sem (99 % alta); salidas inalcanzables 0.9/sem; lista final 490 (57 % alta); espera 101/94/200; MW p=0.0002, KS 0.21.
+Selección ponderada al azar (peso alta vs media): peso 2 → alta 0.82; **peso 3.3 → alta atendidos 0.88 (real 0.87), lista final alta 0.62 (0.64)**; peso 5 → 0.91. Esperas ~103/95/199 y atendidos 8.6/sem con cualquier peso; MW sigue rechazando (KS 0.20–0.22).
+Conclusión: el peso 3.3 reproduce la mezcla de prioridades; la brecha restante es de capacidad (8.6 vs 11.4/sem) y de esperas cortas (mediana 95 vs 59). La validación de primera consulta NO está cerrada. Backlog inicial sí válido (MW p=0.165). Pendiente: decidir cómo cerrar la brecha de capacidad (el usuario rechazó x1.2).
