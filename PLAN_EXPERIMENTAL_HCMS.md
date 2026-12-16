@@ -176,3 +176,13 @@ Nueve métodos con el mismo presupuesto de ≈300 réplicas reales: SMAC-GP+EI (
 
 Conteo real de réplicas (verificación, 1 seed): M10 300, M8 292, M11 289 (última iteración con muestreo reducido), RS y SA exactos; SPSA corregido a 19 iteraciones × 15 réplicas (290; cada iteración evalúa x+, x− y el nuevo iterado).
 Semillas: optimización con rango propio por macro-semilla (`HCMS_SEED_BASE` = 1.000.000 + 100.000·seed); reevaluación común 900000+r para todos los métodos, el incumbente y las políticas manuales.
+
+### 10.2 Piloto SMAC-SK (3 seeds, μ* = 0,25, 300 réplicas, reevaluación 50 con semillas 900000+)
+
+| Seed | J reevaluado | ATS penalizado | C | Circuito estricto | Cupos control |
+|---|---|---|---|---|---|
+| 0 | 263,6 | 238,7 | 1,32 | 1573 | 70 |
+| 1 | 256,5 | 232,6 | 1,31 | 1556 | 70 |
+| 2 | 251,6 | 225,3 | 1,34 | 1730 | 70 |
+
+Réplicas usadas: 300 exactas en las tres. Referencia del GP (400 configuraciones, 1.200 réplicas) en μ = 0,25: J = 249,0 (ATS 231,3, C 1,23). SMAC-SK con 300 réplicas queda entre +1 % y +6 % de esa referencia (ATS 225–239 contra 308,0 del incumbente, −23 % a −27 %). Hallazgos: (i) los cupos de control quedan en el máximo del rango (70) en las tres seeds, es decir, el límite superior está activo (ya el GP usaba 65); (ii) la contactabilidad tiende a 85 % (no contactable 0,15) en 2 de 3; (iii) tiempo ≈ 20 min por seed con 3 corridas en paralelo en 4 núcleos (estimado 16).
