@@ -326,3 +326,15 @@ Conclusión: los pacientes de ruta matrona y pre-quirúrgica esperan MÁS con me
 **Decisión (autor): piso de cupos de exámenes de matrona = valor del incumbente.** Laboratorio de matrona y ecografía de matrona: rango 25–50 (no se permite bajar de 25). Razón: recortar esos cupos reduce el ATS global y el costo C(x) pero deja esperando más a los pacientes de ruta matrona (ver descomposición por grupo). Laboratorio y ecografía UGD mantienen 20–100 y 10–50 (sin efecto detectable en la sensibilidad). Se declara en el paper como restricción de gestión.
 
 **Decisión (autor): el piso también aplica a los exámenes de UGD.** Laboratorio UGD 54–100 y ecografía UGD 25–50 (no se baja del valor del incumbente). Los cuatro exámenes quedan con piso = incumbente; los algoritmos solo pueden mantener o aumentar cupos de exámenes.
+
+## Salidas sin atención: análisis (12 semillas, 52 semanas)
+KPI de diagnóstico agregados (sin cambiar el comportamiento): `n_sin_atencion_total/primera/post`, `sin_atencion_espera_media_days`, `ats_cens_penal_days_mean` (las salidas sin atención cuentan espera hasta el cierre), `circuito_completo_estricto` (circuito completado sin haber salido sin atención).
+| Caso | ATS cens (actual) | ATS penalizado | Salidas sin atención (1ra / post) | Circuito completo actual | Circuito estricto |
+|---|---|---|---|---|---|
+| Base | 301,0 | 309,7 | 114 (86 / 28) | 709 | 775 |
+| Contactabilidad 85 % | 302,5 | 305,1 | 36 (13 / 23) | 853 | 844 |
+| Bloqueo post 0,05 | 273,0 | 281,2 | 113 (92 / 20) | 1068 | 1160 |
+| Control 70 cupos | 250,8 | 263,7 | 157 (84 / 73) | 1245 | 1296 |
+- La definición actual `n_salidas_sin_atencion` (94 en base) solo cuenta contacto fallido; las salidas por bloqueos agotados (3 reagendamientos) y fallas de la ruta de diagnóstico especial no se contaban (total real 114).
+- Con la regla penalizada la contactabilidad 85 % mejora el ATS (309,7 → 305,1); con la regla actual lo empeoraba (301,0 → 302,5). La regla corrige el signo.
+- El circuito completo actual restaba las salidas de primera consulta que nunca estaban en la cuenta: el valor correcto es el estricto.

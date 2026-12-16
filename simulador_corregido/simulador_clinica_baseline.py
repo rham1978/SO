@@ -630,6 +630,8 @@ class ClinicModelAdjusted(ClinicModelBase):
         self.patient_trace = {}
         self._pat_by_pid = {}
         self._grp_of = {}
+        self.sin_atencion = {}   # pid -> causa (diagnostico/KPI: salidas sin atencion)
+        self.completo_ok = set()   # pids que completan el circuito sin haber salido sin atencion
         self.exit_time = {}   # AUDITORIA etapa 12: instante de salida del sistema (alta/abandono) por paciente
         # Flag de routing separado del trace: siempre se necesita, independiente de benchmark_mode
         self._special_dx_pids: set = set()
@@ -774,6 +776,7 @@ class ClinicModelAdjusted(ClinicModelBase):
 
         if reason != 'attended':
             self.exit_time.setdefault(patient.pid, float(self.env.now))
+            self.sin_atencion.setdefault(patient.pid, 'primera_' + str(reason))
         self.kpis.total_time_all.append(total_minutes)
         self.kpis.total_time_all_by_pri[pri].append(total_minutes)
         self.kpis.first_closed_total_time_all.append(total_minutes)
@@ -796,6 +799,8 @@ class ClinicModelAdjusted(ClinicModelBase):
                 tr["first_attended_at"] = float(self.env.now)
 
     def _resolve_done_event(self, need, outcome):
+        if outcome == 'dropped':
+            self.sin_atencion.setdefault(need.patient.pid, 'post_' + str(need.kind))
         if not need.done_event.triggered:
             need.done_event.succeed(outcome)
 
@@ -1939,6 +1944,8 @@ class ClinicModelAdjusted(ClinicModelBase):
         if t0 is not None:
             self.kpis.post_total_time_all.append(self.env.now - t0)
         self.kpis.total_time_full_all.append(self.env.now - patient.enqueued_at)
+        if patient.pid not in self.sin_atencion:
+            self.completo_ok.add(patient.pid)
         self.exit_time.setdefault(patient.pid, float(self.env.now))
         tr = self.patient_trace.get(patient.pid)
         if tr:
@@ -2777,6 +2784,17 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
         _e = model.exit_time.get(pid_, H)
         _g.setdefault(model._grp_of.get(pid_, 'sin_post'), []).append(_e - pat_.enqueued_at)
     res["ats_cens_por_grupo"] = {g_: (len(v_), mins_to_days(mean(v_))) for g_, v_ in _g.items()}
+    _wp = []
+    for pid_, pat_ in model._pat_by_pid.items():
+        _e = H if pid_ in model.sin_atencion else model.exit_time.get(pid_, H)
+        _wp.append(_e - pat_.enqueued_at)
+    res["ats_cens_penal_days_mean"] = mins_to_days(mean(_wp))
+    res["n_sin_atencion_total"] = len(model.sin_atencion)
+    res["n_sin_atencion_primera"] = sum(1 for v_ in model.sin_atencion.values() if v_.startswith('primera_'))
+    res["n_sin_atencion_post"] = sum(1 for v_ in model.sin_atencion.values() if v_.startswith('post_'))
+    res["circuito_completo_estricto"] = len(model.completo_ok)
+    _ex = [model.exit_time[p_] - model._pat_by_pid[p_].enqueued_at for p_ in model.sin_atencion if p_ in model.exit_time]
+    res["sin_atencion_espera_media_days"] = mins_to_days(mean(_ex)) if _ex else 0.0
     res["ats_cens_days_mean"]     = mins_to_days(mean(w_all))
     res["ats_cens_inicial_days"]  = mins_to_days(mean(w_ini))
     res["ats_cens_nuevos_days"]   = mins_to_days(mean(w_new))
