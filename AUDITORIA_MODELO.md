@@ -344,3 +344,12 @@ KPI de diagnóstico agregados (sin cambiar el comportamiento): `n_sin_atencion_t
 - Segundo objetivo del Pareto: `circuito_completo_estricto`.
 - Reportados aparte: ATS con censura sin penalización (`ats_cens_days_mean`), ATS de completados, salidas sin atención (número y espera media), pacientes atendidos, ATS por grupo.
 - Pendiente: actualizar módulos optimizadores (12 variables y rangos con pisos, KPI definitivos), recalcular C(x) y sensibilidad, congelar el simulador con confirmación del autor.
+
+## Verificación previa al congelamiento (16-dic-2026)
+1. **Lista de comprobación automática** (`verificar_decisiones.py`): 56 comprobaciones de parámetros y comportamiento del simulador corregido contra las decisiones del registro (calendario, llegadas, listas iniciales, agenda, contacto, bloqueos, rutas, exámenes, pre-quirúrgico, cirugía, 12 variables con rangos y pisos, KPI, C(incumbente) = 1, reproducibilidad con misma semilla, conservación de pacientes). Resultado: TODO OK.
+2. **Primera consulta contra datos reales, jul–sep 2025** (modelo parte con la lista real reconstruida al 30-jun: 321 pacientes; 13 semanas; 2 bloques × 60 semillas; real: 148 atendidos, espera media 88, mediana 64, p90 203). Simulador final:
+| Bloque | Atendidos/corrida | Media / mediana / p90 | Mann–Whitney (todos) | MW > 30 d | MW > 60 d | KS D | Corridas individuales con p > 0,05 |
+|---|---|---|---|---|---|---|---|
+| A | 139 | 89 / 78 / 198 | p = 0,79 | p = 0,10 | p = 0,38 | 0,13 | 100 % |
+| B | 146 | 87 / 77 / 193 | p = 0,57 | p = 0,15 | p = 0,28 | 0,14 | 100 % |
+No se rechaza que las distribuciones sean iguales (PASA). Limitaciones que se declaran: la regla de selección (sesgo hacia pacientes nuevos, q = 0,20) se calibró con estos mismos datos (validación dentro de muestra); el modelo reproduce el régimen jul–sep y no el arranque ene–jun (Mann–Whitney rechaza); los controles y la ruta posterior no están validados estadísticamente.
