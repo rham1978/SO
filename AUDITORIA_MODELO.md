@@ -282,8 +282,8 @@ Pendientes: recalcular el índice de recursos C(x) y repetir sensibilidad: depen
 | 1 | cupos_1ra_semana (antes horas_especialista_1ra) | Gamma, media 19,9 | 10–40 |
 | 2 | cupos_control_semana (antes horas_control_post) | media 39,5 | 20–70 |
 | 3 | cupos_laboratorio_ugd | 54 | 20–100 |
-| 4 | cupos_laboratorio_matrona (NUEVA) | 25 | 10–50 (por confirmar) |
-| 5 | cupos_ecografia_matrona | 25 | 10–50 |
+| 4 | cupos_laboratorio_matrona (NUEVA) | 25 | 25–50 (piso = incumbente, ver decisión abajo) |
+| 5 | cupos_ecografia_matrona | 25 | 25–50 (piso = incumbente) |
 | 6 | cupos_ecografia_ugd | 25 | 10–50 |
 | 7 | contactabilidad (reemplaza pct_no_contactabilidad) | 70 % | 70–85 % |
 | 8 | pct_bloqueo_1ra | 0,32 | 0,05–0,35 |
@@ -322,3 +322,5 @@ Instrumentación de diagnóstico en `simulador_corregido/` (`ats_cens_por_grupo`
 | Quirúrgico | 114 | 310 | 145 | 280 |
 | Alta | 44 | 108 | 51 | 106 |
 Conclusión: los pacientes de ruta matrona y pre-quirúrgica esperan MÁS con menos cupos (como se espera); el ATS global baja porque los pacientes de ruta UGD y los de primera consulta esperan mucho menos (los cupos de control compartidos se desplazan hacia UGD). El promedio global oculta el perjuicio a la ruta matrona. Pendiente decidir salvaguarda (restricción de espera máxima por examen o ATS por ruta).
+
+**Decisión (autor): piso de cupos de exámenes de matrona = valor del incumbente.** Laboratorio de matrona y ecografía de matrona: rango 25–50 (no se permite bajar de 25). Razón: recortar esos cupos reduce el ATS global y el costo C(x) pero deja esperando más a los pacientes de ruta matrona (ver descomposición por grupo). Laboratorio y ecografía UGD mantienen 20–100 y 10–50 (sin efecto detectable en la sensibilidad). Se declara en el paper como restricción de gestión.
