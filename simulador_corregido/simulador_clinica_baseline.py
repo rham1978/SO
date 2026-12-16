@@ -210,7 +210,7 @@ class SimConfig:
     use_fixed_weekly_capacity: bool = False
 
     blocked_pct:    float = 0.32
-    cnu_pct:        float = 0.0    # AUDITORIA etapa 6/12: CNU 7 % del diagrama retirado a pedido del usuario (antes 0.07); restaurar a 0.07 para volver atras
+    cnu_pct:        float = 0.07   # CNU 7 % del diagrama del servicio (restaurado: con los cupos de las agendas reproduce los 11.4 atendidos/sem)
 
     # AUDITORIA etapa 1: el Excel de lista de espera ya excluye el rechazo APS (decision del autor) -> 0.0
     aps_reject_p: float = 0.0
@@ -268,8 +268,8 @@ class SimConfig:
     first_consult_duration_min: float = 30.0
     # AUDITORIA etapa 6 (diagrama del servicio): cancela 'a la hora' una cita agendada con <48 h -> vuelve a la lista de espera
     short_cancel_p: float = 0.33
-    gamma_shape:             float = 8.37
-    gamma_scale:             float = 1.77
+    gamma_shape:             float = 5.63   # AUDITORIA: ajustado a las agendas generadas (cupos nueva/sem media 20.2, sd 8.3, ene-sep 2025); antes 8.37
+    gamma_scale:             float = 3.50   # antes 1.77
     day_share: dict = field(default_factory=lambda: {
         0: 0.09, 1: 0.41, 2: 0.19, 3: 0.15, 4: 0.16
     })
