@@ -318,6 +318,7 @@ class SimConfig:
     # AUDITORIA etapa 9 (autor): endometriosis: tras la consulta a los 30 dias, 2 consultas de seguimiento cada 6 meses
     endo_followup_repeats:     int   = 2
     first_pick_rule: str = 'prioridad_sesgo_nuevos'   # 'prioridad_antiguedad' | 'prioridad_azar' | 'prioridad_sesgo_nuevos' | 'observada_excel'
+    post_pick_rule: str = 'prioridad_sesgo_nuevos'   # controles/post: 'prioridad_antiguedad' (original) | 'prioridad_sesgo_nuevos'
     first_pick_recent_p:       float = 0.20   # prob. de que el agendador tome al paciente mas reciente
     first_pick_high_weight:    float = 3.3    # peso de prioridad alta vs media en la eleccion al azar
     # AUDITORIA etapa 12: controles adicionales por paciente (escenarios de incertidumbre). 0.0 = un control y alta (actual);
@@ -1953,6 +1954,12 @@ class ClinicModelAdjusted(ClinicModelBase):
         for q in (qH, qM, qL):
             cand = eligible(q)
             if cand:
+                if self.cfg.post_pick_rule == 'prioridad_sesgo_nuevos':
+                    # AUDITORIA etapa 9/12 (usuario: igual que la primera consulta): prioridad estricta; dentro de ella,
+                    # con prob. first_pick_recent_p el paciente mas nuevo y si no al azar
+                    if self.rng.random() < self.cfg.first_pick_recent_p:
+                        return max(cand, key=lambda n: n.patient.enqueued_at)
+                    return cand[int(self.rng.randint(len(cand)))]
                 return max(cand, key=lambda n: (now - n.patient.enqueued_at))
         return None
 
