@@ -297,3 +297,9 @@ Pendientes: recalcular el índice de recursos C(x) y repetir sensibilidad: depen
 - Pendiente: actualizar módulos optimizadores y `SIMULADOR_CONGELADO.json` (solo con confirmación del autor).
 
 Confirmado por el autor: laboratorio matrona 10–50 y bloqueos con tope 0,35. Los incumbentes usan distribución en cupos de primera consulta (Gamma, media 19,9) y de control (Beta, media 39,5, desv. 20,5); los algoritmos fijan un número semanal constante. Diferencia declarada en el paper.
+
+## Etapa 12: KPI (decisión del autor)
+- KPI principal: ATS con censura (`ats_cens_days_mean`), cuenta a todos los pacientes.
+- Segundo objetivo del frente de Pareto: pacientes con circuito completo (`pacientes_circuito_completo`).
+- Se reportan aparte: ATS de completados, salidas sin atención, pacientes atendidos.
+- Etapa 12 cerrada. Pendiente: actualizar módulos optimizadores, recalcular C(x) y sensibilidad, y congelar el simulador con confirmación del autor.
