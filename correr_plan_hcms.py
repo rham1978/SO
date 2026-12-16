@@ -32,7 +32,7 @@ SEED_OPT_BASE, SEED_OPT_PASO = 1_000_000, 100_000   # optimizacion: 1.000.000 + 
 N_CORRIDAS_SMAC = 3        # replicas por configuracion en M4, M4RF, M7, M10
 # segundos por replica y nucleo (medidos: 50 replicas, 3 procesos: 35 s; 1,8-2,6 s/replica); sobrecosto del algoritmo incluido
 SEG_POR_REPLICA = {"M4": 2.6, "M4RF": 3.0, "M7": 2.8, "M8": 2.8, "M10": 3.0, "M11": 2.6, "M13": 2.6}
-FRACCION_USADA = {"M11": 0.77}   # ASTRO-DF no inicia una iteracion que exceda el presupuesto (en prueba uso 80 de 150; con 300 ~230)
+FRACCION_USADA = {"M11": 1.0}   # ASTRO-DF no inicia una iteracion que exceda el presupuesto (en prueba uso 80 de 150; con 300 ~230)
 
 
 def _contar(f):

@@ -2473,7 +2473,7 @@ def _astro_adaptive_n(
     """
     umbral  = kappa * (delta ** 2) / max(np.sqrt(lambda_k), 1.0)
     valores = []
-    n_total = max(int(lambda_k), n_min)  # mínimo garantizado
+    n_total = min(max(int(lambda_k), n_min), max(int(n_max), 1))  # mínimo garantizado (HCMS: sin exceder n_max)
 
     # Evaluar lote inicial
     _, _, vals = _astro_eval_point(x_norm, n_total, seed_base, seed_off,
@@ -2657,10 +2657,16 @@ def optimizar_astro_df(
         if k >= 2:
             _reps_iter_prev = _ASTRO_REPS['used'] - _reps_ini_iter
         _reps_ini_iter = _ASTRO_REPS['used']
-        if max_reps is not None and _ASTRO_REPS['used'] + (_reps_iter_prev if k >= 2 else 0) > max_reps:
-            log.info("Presupuesto de replicas agotado: usadas=%d, costo ultima iteracion=%d, tope=%d",
-                     _ASTRO_REPS['used'], _reps_iter_prev, max_reps)
-            break
+        _nmax = 30
+        if max_reps is not None:
+            _resto = max_reps - _ASTRO_REPS['used']
+            if _resto < 30:      # menos de 2 replicas por cada uno de los ~15 puntos de una iteracion
+                log.info("Presupuesto de replicas agotado: usadas=%d, tope=%d", _ASTRO_REPS['used'], max_reps)
+                break
+            if k >= 2 and _reps_iter_prev > _resto:
+                # ultima iteracion: se usa lo que queda reduciendo las replicas por punto (n_max)
+                _nmax = max(2, _resto // 15)
+                log.info("Ultima iteracion con muestreo reducido: restante=%d, n_max por punto=%d", _resto, _nmax)
 
         # λk crece como k^{1+ε} (Assumption 6 del paper, ε=0.1)
         lambda_k = max(3, int(k ** 1.1))
@@ -2672,7 +2678,7 @@ def optimizar_astro_df(
         # que el numerador (ambos estimados con Δk actual).
         fk_fresh, _, nk_fresh, _ = _astro_adaptive_n(
             xk, delta, k, seed_base, seed_off,
-            objetivo, n_workers, kappa_oas, lambda_k, n_min=3, pesos_kpi=pesos_kpi)
+            objetivo, n_workers, kappa_oas, lambda_k, n_min=3, n_max=_nmax, pesos_kpi=pesos_kpi)
         seed_off += nk_fresh
         # Actualizar fk con estimación fresca (promedio ponderado para estabilidad)
         fk = 0.5 * fk + 0.5 * fk_fresh   # suavizado — reduce varianza de ρ̂k
@@ -2693,7 +2699,7 @@ def optimizar_astro_df(
             for i, yi in enumerate(Y):
                 fi, _, ni_y, _ = _astro_adaptive_n(
                     yi, delta_tilde, k, seed_base, seed_off + i * 5,
-                    objetivo, n_workers, kappa_ias, lambda_k, n_min=2, pesos_kpi=pesos_kpi)
+                    objetivo, n_workers, kappa_ias, lambda_k, n_min=2, n_max=_nmax, pesos_kpi=pesos_kpi)
                 fY[i] = fi
             seed_off += len(Y) * 5
 
@@ -2704,6 +2710,8 @@ def optimizar_astro_df(
             # Criterio de terminación contracción (p. 11 del paper):
             # si delta_tilde ≤ μ·‖∇M‖ → aceptar
             if delta_tilde <= mu * grad_norm or delta_tilde <= 1e-8:
+                break
+            if max_reps is not None and _ASTRO_REPS['used'] >= max_reps - 15:   # HCMS: sin presupuesto para otra contraccion
                 break
             delta_tilde = delta_tilde * w
 
@@ -2734,7 +2742,7 @@ def optimizar_astro_df(
         # Muestreo adaptativo en el candidato (eq. 4.1 del paper)
         f_cand, s_cand, n_cand, _ = _astro_adaptive_n(
             x_cand, delta_k, k, seed_base, seed_off,
-            objetivo, n_workers, kappa_oas, lambda_k, n_min=3, pesos_kpi=pesos_kpi)
+            objetivo, n_workers, kappa_oas, lambda_k, n_min=3, n_max=_nmax, pesos_kpi=pesos_kpi)
         seed_off += n_cand
 
         # ── Algoritmo 1: Update (Step 5) ──────────────────────
