@@ -133,7 +133,7 @@ def main():
     ms.base.B_SIM = a.b_sim
     from verificar_simulador import verificar
     verificar()
-    out = Path(a.out) / f"mu_{a.mu:g}"
+    out = Path(a.out).resolve() / f"mu_{a.mu:g}"   # ruta ABSOLUTA: cada corrida hace chdir a una carpeta temporal
     base.ejecutar(a.metodos, a.n_seeds, a.n_cores, out)
 
 
