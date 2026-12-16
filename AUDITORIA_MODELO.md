@@ -196,3 +196,7 @@ Conclusión: el peso 3.3 reproduce la mezcla de prioridades; la brecha restante 
 
 ## CNU del 7 % retirado (usuario)
 El usuario pidió sacar el 7 % de CNU de la consulta nueva (`cnu_pct` 0.07 → 0.0; reversible). Efecto jul–sep (20 semillas): atendidos/sem 8.93 → 10.49 (real 11.4); lista final 488 → 466 (real 394); espera media 101 → 102 (real 85); Mann–Whitney sigue rechazando (p≈0.0002). El 9 % (`nsp_matrona_p`) no afecta la primera consulta (solo controles de matrona).
+
+## Análisis solo con esperas > 60 d (usuario) — DiasEnLista (714) y atendidos jul–sep
+(1) 714 DiasEnLista vs modelo con lista vacía 39 sem (cupos actuales, 20 semillas): real 55 % > 60 d (media 146, mediana 141) vs modelo 29 % (125/115); solo >60 d: MW p=1.8e-11, KS 0.21 → la comparación ene–sep no es válida (el hospital atendía 7.4/sem en el arranque y el modelo 10.5).
+(2) **Atendidos jul–sep (lista real al 30-jun, cnu 0, 30 semillas):** todos: real media 85/med 59 vs modelo 102/93, MW p=0.0002; **> 30 d: real n=102 (69 % de atendidos) media 116/med 102 vs modelo 117/108, MW p=0.53, KS 0.09; > 60 d: real n=74 (50 %) 144/139 vs modelo 137/130, MW p=0.34, KS 0.13 → el modelo NO se rechaza para esperas > 30 y > 60 d.** La discrepancia está en las esperas cortas: ≤30 d son 31 % de los atendidos reales y 15 % en el modelo.
