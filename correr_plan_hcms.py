@@ -31,7 +31,7 @@ log = logging.getLogger("plan_hcms")
 SEED_OPT_BASE, SEED_OPT_PASO = 1_000_000, 100_000   # optimizacion: 1.000.000 + 100.000*macro_seed (no choca con 900000+ de la reevaluacion)
 N_CORRIDAS_SMAC = 3        # replicas por configuracion en M4, M4RF, M7, M10
 # segundos por replica y nucleo (medidos: 50 replicas, 3 procesos: 35 s; 1,8-2,6 s/replica); sobrecosto del algoritmo incluido
-SEG_POR_REPLICA = {"M4": 2.6, "M4RF": 3.0, "M7": 2.8, "M8": 2.8, "M10": 3.0, "M11": 2.6, "M13": 2.6}
+SEG_POR_REPLICA = {"M4": 2.6, "M4RF": 3.0, "M7": 2.8, "M8": 2.8, "M10": 3.0, "M11": 2.6, "M13": 2.6, "RS": 2.4, "SA": 2.4}
 FRACCION_USADA = {"M11": 1.0}   # ASTRO-DF no inicia una iteracion que exceda el presupuesto (en prueba uso 80 de 150; con 300 ~230)
 
 
@@ -87,6 +87,9 @@ def runners():
     r = {m: _smac_runner(m) for m in ("M4", "M4RF", "M7", "M8", "M10")}
     r["M11"] = _contado(ms._correr_m11_ms)
     r["M13"] = _contado(ms._correr_m13_ms)
+    import modulos_rs_sa_hcms as rs_sa
+    r["RS"] = _contado(rs_sa.correr_rs)
+    r["SA"] = _contado(rs_sa.correr_sa)
     return r
 
 
@@ -111,7 +114,7 @@ def estimado(metodos, n_seeds, n_cores, b_sim, r_final):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--metodos", nargs="+", default=["M7"], choices=["M4", "M4RF", "M7", "M8", "M10", "M11", "M13"])
+    ap.add_argument("--metodos", nargs="+", default=["M7"], choices=["M4", "M4RF", "M7", "M8", "M10", "M11", "M13", "RS", "SA"])
     ap.add_argument("--n_seeds", type=int, default=15)
     ap.add_argument("--n_cores", type=int, default=min(4, os.cpu_count() or 2))
     ap.add_argument("--b_sim", type=int, default=300)

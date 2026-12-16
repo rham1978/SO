@@ -169,3 +169,10 @@ Propuesta (el autor aprobó el criterio del codo): μ* = 0,25; μ bajo = 0,1 y �
 - **Biobjetivo:** no se optimiza ATS vs pacientes atendidos (mejoran juntos a lo largo de la frontera: circuito estricto 1176→1829 mientras el ATS baja 271→213, y sin C el óptimo sería gastar todo el rango). El frente de Pareto es ATS–C, obtenido con el barrido de μ; los pacientes atendidos (circuito estricto) y las salidas sin atención se reportan a lo largo de la frontera como resultado secundario.
 - **Chequeo ε:** ATS mínimo sujeto a C ≤ 1,23 debe coincidir con el óptimo de μ = 0,25.
 - **Limitaciones a declarar:** C pondera los 8 recursos por igual (no es costo monetario; sensibilidad con otra ponderación); el codo es un criterio; frontera estimada con GP (R² = 0,993) y validada con 20 réplicas.
+
+## 11. Métodos del benchmark (actualizado 2026-12-16)
+
+Nueve métodos con el mismo presupuesto de ≈300 réplicas reales: SMAC-GP+EI (M4), SMAC-RF (M4RF), SMAC-SK (M7), SK-Adaptive (M8), SK-KGCP (M10), ASTRO-DF (M11), SPSA (M13), **Random Search (RS)** y **Recocido simulado (SA)** (`modulos_rs_sa_hcms.py`; RS = 100 configuraciones × 3 réplicas; SA de Alrefaei y Andradóttir con acumulación de réplicas, L = 3, T = 5 días sin afinar, punto inicial Sobol por macro-semilla).
+
+Conteo real de réplicas (verificación, 1 seed): M10 300, M8 292, M11 289 (última iteración con muestreo reducido), RS y SA exactos; SPSA corregido a 19 iteraciones × 15 réplicas (290; cada iteración evalúa x+, x− y el nuevo iterado).
+Semillas: optimización con rango propio por macro-semilla (`HCMS_SEED_BASE` = 1.000.000 + 100.000·seed); reevaluación común 900000+r para todos los métodos, el incumbente y las políticas manuales.
