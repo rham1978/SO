@@ -318,6 +318,8 @@ class SimConfig:
     # AUDITORIA etapa 9 (autor): endometriosis: tras la consulta a los 30 dias, 2 consultas de seguimiento cada 6 meses
     endo_followup_repeats:     int   = 2
     first_pick_random_in_priority: bool = True   # False = el mas antiguo primero (regla original)
+    first_pick_recent_p:       float = 0.20   # prob. de que el agendador tome al paciente mas reciente
+    first_pick_high_weight:    float = 3.3    # peso de prioridad alta vs media en la eleccion al azar
     # AUDITORIA etapa 12: controles adicionales por paciente (escenarios de incertidumbre). 0.0 = un control y alta (actual);
     # n medio de controles = 1/(1-p): 0.5 -> 2; 0.75 -> 4
     control_extra_p:           float = 0.0
@@ -1215,16 +1217,27 @@ class ClinicModelAdjusted(ClinicModelBase):
 
     def pick_patient_first(self):
         now = self.env.now
-        def eligible(q):
-            return [p for p in q if self.requeue_not_before.get(p.pid, 0.0) <= now]
-        for q in (self.wait_high, self.wait_mid, self.wait_low):
-            cand = eligible(q)
-            if cand:
-                if self.cfg.first_pick_random_in_priority:
-                    # AUDITORIA etapa 12: en el Excel la antiguedad no se usa (rango 0.53-0.55): prioridad y luego azar
-                    return cand[int(self.rng.randint(len(cand)))]
-                return max(cand, key=lambda p: (now - p.enqueued_at))
-        return None
+        if not self.cfg.first_pick_random_in_priority:
+            # regla original: prioridad y luego el mas antiguo
+            for q in (self.wait_high, self.wait_mid, self.wait_low):
+                cand = [p for p in q if self.requeue_not_before.get(p.pid, 0.0) <= now]
+                if cand:
+                    return max(cand, key=lambda p: (now - p.enqueued_at))
+            return None
+        # AUDITORIA etapa 12 (validado con el Excel, jul-sep 2025): quien agenda (a) con prob. first_pick_recent_p toma
+        # al paciente MAS RECIENTE elegible (vicio del agendador, genera las esperas cortas) y (b) en el resto elige al azar
+        # con mayor peso para prioridad alta (first_pick_high_weight)
+        cand = []; w = []
+        for q, wt in ((self.wait_high, self.cfg.first_pick_high_weight), (self.wait_mid, 1.0), (self.wait_low, 1.0)):
+            for p in q:
+                if self.requeue_not_before.get(p.pid, 0.0) <= now:
+                    cand.append(p); w.append(wt)
+        if not cand:
+            return None
+        if self.rng.random() < self.cfg.first_pick_recent_p:
+            return max(cand, key=lambda p: p.enqueued_at)
+        w = np.array(w, dtype=float)
+        return cand[int(self.rng.choice(len(cand), p=w / w.sum()))]
 
     def remove_patient_first(self, p: Patient):
         q = (self.wait_high if p.priority == Priority.HIGH
