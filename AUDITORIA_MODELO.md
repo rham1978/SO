@@ -235,3 +235,6 @@ Prioridad estricta; dentro de ella, con prob. q=0.20 se toma al paciente más nu
 ## Validación formal con la configuración por defecto (prioridad_sesgo_nuevos q=0.20, cupos agenda Gamma 5.63/3.50, CNU 7 %, backlog real al 30-jun, 2 bloques x 60 semillas, jul–sep 2025, 148 atendidos reales)
 Bloque A: atendidos 149/corrida (real 148); media 89 / mediana 79 / p90 196 (real 88/64/203); MW p=0.826, KS 0.13; >30 d p=0.117; >60 d p=0.269; 98 % de las corridas individuales no rechazan (p>0.05).
 Bloque B: atendidos 154; MW p=0.805, KS 0.13; >30 d p=0.117; >60 d p=0.292; 100 % de corridas no rechazan. **PASA.**
+
+## Comparación de las tres reglas con prioridad estricta (jul–sep, cupos agenda, CNU 7 %, 60 semillas, 148 atendidos reales)
+prioridad_antiguedad: ≤30 d 0 %, media 132/mediana 126; MW todos p<0.0001, >30 d p<0.0001, >60 d p=0.37; KS 0.57 → NO pasa. prioridad_azar: ≤30 d 17 %, media 99/90; MW todos p=0.012, >30 d p=0.34, >60 d p=0.20; KS 0.15 → rechaza en el conjunto total. prioridad_sesgo_nuevos: ≤30 d 29 %, media 89/79; MW todos p=0.83, >30 d p=0.12, >60 d p=0.27; KS 0.13 → PASA. (real: ≤30 d 26 %, 88/64.)
