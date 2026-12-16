@@ -193,3 +193,6 @@ Real: llegadas 18.2/sem (71 % alta); atendidos 11.4/sem (87 % alta); salidas sin
 Modelo prioridad estricta + azar: llegadas 18.2 (64 % alta); atendidos 9.0/sem (99 % alta); salidas inalcanzables 0.9/sem; lista final 490 (57 % alta); espera 101/94/200; MW p=0.0002, KS 0.21.
 Selección ponderada al azar (peso alta vs media): peso 2 → alta 0.82; **peso 3.3 → alta atendidos 0.88 (real 0.87), lista final alta 0.62 (0.64)**; peso 5 → 0.91. Esperas ~103/95/199 y atendidos 8.6/sem con cualquier peso; MW sigue rechazando (KS 0.20–0.22).
 Conclusión: el peso 3.3 reproduce la mezcla de prioridades; la brecha restante es de capacidad (8.6 vs 11.4/sem) y de esperas cortas (mediana 95 vs 59). La validación de primera consulta NO está cerrada. Backlog inicial sí válido (MW p=0.165). Pendiente: decidir cómo cerrar la brecha de capacidad (el usuario rechazó x1.2).
+
+## CNU del 7 % retirado (usuario)
+El usuario pidió sacar el 7 % de CNU de la consulta nueva (`cnu_pct` 0.07 → 0.0; reversible). Efecto jul–sep (20 semillas): atendidos/sem 8.93 → 10.49 (real 11.4); lista final 488 → 466 (real 394); espera media 101 → 102 (real 85); Mann–Whitney sigue rechazando (p≈0.0002). El 9 % (`nsp_matrona_p`) no afecta la primera consulta (solo controles de matrona).

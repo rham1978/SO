@@ -210,7 +210,7 @@ class SimConfig:
     use_fixed_weekly_capacity: bool = False
 
     blocked_pct:    float = 0.32
-    cnu_pct:        float = 0.07   # AUDITORIA etapa 6: diagrama del servicio (CNU 7 %)
+    cnu_pct:        float = 0.0    # AUDITORIA etapa 6/12: CNU 7 % del diagrama retirado a pedido del usuario (antes 0.07); restaurar a 0.07 para volver atras
 
     # AUDITORIA etapa 1: el Excel de lista de espera ya excluye el rechazo APS (decision del autor) -> 0.0
     aps_reject_p: float = 0.0
