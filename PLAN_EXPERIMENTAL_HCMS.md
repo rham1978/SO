@@ -9,8 +9,8 @@ Restricción: `simulador_clinica_baseline.py` no se modifica. KPI nuevos salen d
   H1: para λ alto (C óptimo ≈ 1), la mejor configuración encontrada tiene ATS menor que el incumbente a C ≤ 1.
 - P2. ¿Cuánto ATS compra cada nivel adicional de recursos?
   H2: la curva ATS(C) tiene rendimientos decrecientes (codo entre C ≈ 1,2 y 1,5 según IFORS).
-- P3. ¿Es SMAC-SK al menos tan bueno como el mejor método?
-  H3: ATS de SMAC-SK está dentro de un margen de no inferioridad δ del mejor método (δ a fijar con el centro; propuesta 5 días ≈ 2 % del incumbente), con prueba de equivalencia (TOST) y no con "p no significativo".
+- P3. ¿Es SMAC-SK mejor que los demás métodos?
+  H3: el ATS (J) reevaluado de SMAC-SK es menor que el de cada otro método, con pruebas pareadas por seed al 95 % y corrección de Holm; se reporta la diferencia con su IC95. (Decisión del autor 2026-12-16: no se usa margen de no inferioridad δ; "sin diferencia significativa" se reporta como falta de evidencia, no como equivalencia.)
 - P4. ¿SMAC-SK tiene menor variabilidad entre corridas que SPSA?
   H4: prueba de varianzas (Levene o Brown-Forsythe) sobre los 15 resultados por método.
 
@@ -85,8 +85,8 @@ Fijos (se declaran): publicación de agenda en 5 días hábiles, cirugía 20/sem
 - Unidad de análisis: el valor reevaluado de cada corrida (n = 15 por método). No se mezclan réplicas con corridas.
 - Comparación contra el incumbente: Wilcoxon de una cola de los 15 valores contra el ATS del incumbente a C ≤ 1 (para H1, solo configuraciones con C ≤ 1).
 - Entre métodos: Wilcoxon de rangos con signo pareado por seed, con corrección de Holm sobre todas las comparaciones por pares.
-- No inferioridad (H3): TOST con margen δ y límite de confianza de la diferencia de medias pareada.
-- Tamaño del efecto y potencia: con 15 seeds y desviación de las diferencias pareadas ~15 días, la diferencia mínima detectable (potencia 80 %, α = 0,05) es ≈ 0,72·sd ≈ 11 días. Diferencias menores no son detectables y no deben declararse "equivalentes" sin TOST. Si H3 es central, usar 30 seeds en C1.
+- Comparaciones (H3): pruebas pareadas al 95 % con Holm e IC95 de la diferencia (sin margen de no inferioridad; decisión del autor).
+- Tamaño del efecto y potencia: con 15 seeds y desviación de las diferencias pareadas ~15 días, la diferencia mínima detectable (potencia 80 %, α = 0,05) es ≈ 0,72·sd ≈ 11 días. Diferencias menores no son detectables y no deben declararse "equivalentes": se reportan como falta de evidencia. Si H3 es central, usar 30 seeds en C1.
 - Frente ATS–C: hipervolumen por seed con punto de referencia (C = 1,3·máx observado, ATS = ATS del incumbente + 10 %), solo como métrica complementaria.
 - Variabilidad entre métodos: Brown-Forsythe sobre los 15 valores (H4).
 - Se reportan IC bootstrap de las medias entre corridas.
@@ -139,7 +139,6 @@ Cerrado: lista inicial (416, datos del autor), 20 % de exámenes previos, 12 var
 Abierto (decide el autor):
 - **Congelar `simulador_corregido/`** (nuevo hash en `SIMULADOR_CONGELADO.json`, y `verificar_simulador.py` apuntando a él). Hoy `verificar_simulador.py` comprueba el simulador de la raíz (0f61a67), que ya no es el que importan los módulos.
 - ~~μ* y grilla de μ~~ → DECIDIDO (§10.1); queda el piloto de confirmación.
-- Margen de no inferioridad δ (con el centro).
 - Mínimo histórico de las tasas administrativas.
 - Núcleos disponibles en la máquina de Pelluhue (determina el tiempo real).
 - Validación del simulador corregido contra sept-2025 (ya hecha para primera consulta jul–sep; declarar limitaciones).

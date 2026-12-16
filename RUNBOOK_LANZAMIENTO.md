@@ -6,7 +6,7 @@ Estado al 16-dic-2026 (actualizado tras la auditoría y la actualización de los
 
 | Archivo | Para qué sirve | Estado |
 |---|---|---|
-| `PLAN_EXPERIMENTAL_HCMS.md` | Diseño del experimento, hipótesis, estadística, cómputo (con estimación de tiempo) | actualizado (revisar δ y μ*) |
+| `PLAN_EXPERIMENTAL_HCMS.md` | Diseño del experimento, hipótesis, estadística, cómputo (con estimación de tiempo) | actualizado (μ* = 0,25 decidido) |
 | `MODELO_SIMULADOR.md`, `figuras/fig_flujo_simulador.png` | Cómo funciona el simulador | listo; 2 discrepancias abiertas |
 | `SIMULADOR_CONGELADO.json`, `verificar_simulador.py` | Versión fija del simulador (0f61a67, ANTERIOR a la auditoría) con hash | pendiente: congelar el corregido |
 | `simulador_ifors2026/` | Simulador exacto de IFORS (a47ef13), referencia | listo |
@@ -34,7 +34,7 @@ Pendiente:
 
 ## 3. Decisiones abiertas (las toma el autor)
 
-- Margen de no inferioridad δ (propuesta: 5 días).
+- ~~Margen de no inferioridad δ~~: descartado por el autor (comparaciones con pruebas pareadas al 95 % y Holm).
 - Tasa administrativa mínima aceptable (hoy el rango llega a 0,05 en los bloqueos; si no hay mínimo histórico, declararlo como limitación).
 - Confirmar en Pelluhue: 20 hilos (i9-10900K, 10 núcleos físicos); se usan 16 procesos.
 
