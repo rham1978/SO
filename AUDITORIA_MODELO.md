@@ -183,3 +183,7 @@ Nota: con n grande los tests rechazan diferencias pequeñas; la validación jul�
 Real: iniciales atendidos 104 (backlog al 30-jun media 79 + tiempo después de t0 media 32 [mediana 29] = 111); nuevos 44 (espera 25 d).
 Modelo: iniciales 88/corrida (backlog 84 + en simulación 40 [mediana 37] = 124); nuevos 26/corrida (32 d).
 Mann–Whitney tiempo en simulación: iniciales p=0.0004 (KS 0.20); nuevos p=0.038 (KS 0.19). El modelo es ~8 d más lento y atiende menos (88 vs 104; 26 vs 44), coherente con ~20 % menos capacidad que la real reciente. El backlog (84 vs 79 d) coincide. Nota: el Excel sí permite separar backlog y simulación de forma exacta (backlog = t0 − Ingreso; simulación = FechaCita − t0), no hay que estimarlo por diferencia.
+
+## Validación del backlog inicial con las edades al corte 30-sep (416 valores entregados por el usuario)
+Real (usuario): n=416, media 113.6, mediana 110, p10 20, p90 216, máx 264. (Mi reconstrucción propia daba 389 esperando, media 118; el usuario entrega 416 pacientes en lista al 30-sep → ~7 % más que los 388 del modelo.)
+Modelo (Beta calibradas, muestra grande): media 108.3, mediana 101, p10 17, p90 212, máx 269. KS D=0.058 p=0.125; Mann–Whitney p=0.165 → no se rechaza igualdad. La diferencia de media (113.6 vs 108.3, −5 d) es pequeña. Pendiente decidir si el tamaño del backlog se sube de 388 a 416.
