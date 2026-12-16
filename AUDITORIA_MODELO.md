@@ -275,7 +275,7 @@ Pendientes: recalcular el índice de recursos C(x) y repetir sensibilidad: depen
 
 ## Etapa 12: variables de decisión (decisión del autor)
 
-13 variables (antes 12):
+12 variables (antes 12, sin dias_publicacion y con laboratorio matrona):
 
 | # | Variable | Incumbente | Rango |
 |---|---|---|---|
@@ -295,3 +295,5 @@ Pendientes: recalcular el índice de recursos C(x) y repetir sensibilidad: depen
 - `dias_publicacion` se elimina: publicación fija en 5 días hábiles.
 - Fijos: cirugía 20/semana, espera CRS 60–90 d, control a 30 d, becado 4–6 d, llegadas, backlog 416, regla `prioridad_sesgo_nuevos`.
 - Pendiente: actualizar módulos optimizadores y `SIMULADOR_CONGELADO.json` (solo con confirmación del autor).
+
+Confirmado por el autor: laboratorio matrona 10–50 y bloqueos con tope 0,35. Los incumbentes usan distribución en cupos de primera consulta (Gamma, media 19,9) y de control (Beta, media 39,5, desv. 20,5); los algoritmos fijan un número semanal constante. Diferencia declarada en el paper.
