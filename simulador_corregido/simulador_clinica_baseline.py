@@ -2746,6 +2746,27 @@ def run_once(seed_offset=0, cfg: SimConfig = None):
         end_ = float(t_att) if t_att is not None else float(model.exit_time.get(pid_, H))
         w_ = end_ - pat_.enqueued_at
         (f_ini if pat_.enqueued_at < 0 else f_new).append(w_)
+    # separacion de la espera: (a) backlog previo (dias ya esperados antes de t=0) y (b) espera dentro de la simulacion hasta la primera consulta
+    b_prev, s_all_ini, s_att_ini, s_all_new, s_att_new = [], [], [], [], []
+    for pid_, pat_ in model._pat_by_pid.items():
+        if model.post_start_time.get(pid_) == 0.0:
+            continue
+        tr_ = model.patient_trace.get(pid_) or {}
+        t_att = tr_.get("first_attended_at")
+        end_ = float(t_att) if t_att is not None else float(model.exit_time.get(pid_, H))
+        in_sim = end_ - max(0.0, float(pat_.enqueued_at))
+        if pat_.enqueued_at < 0:
+            b_prev.append(-float(pat_.enqueued_at)); s_all_ini.append(in_sim)
+            if t_att is not None: s_att_ini.append(in_sim)
+        else:
+            s_all_new.append(in_sim)
+            if t_att is not None: s_att_new.append(in_sim)
+    res["backlog_previo_inicial_days"]        = mins_to_days(mean(b_prev))
+    res["espera_sim_primera_inicial_days"]    = mins_to_days(mean(s_all_ini))
+    res["espera_sim_primera_inicial_atendidos_days"] = mins_to_days(mean(s_att_ini))
+    res["espera_sim_primera_nuevos_days"]     = mins_to_days(mean(s_all_new))
+    res["espera_sim_primera_nuevos_atendidos_days"]  = mins_to_days(mean(s_att_new))
+    res["n_iniciales_atendidos_primera"] = len(s_att_ini); res["n_nuevos_atendidos_primera"] = len(s_att_new)
     res["t_primera_inicial_days"] = mins_to_days(mean(f_ini))
     res["t_primera_nuevos_days"]  = mins_to_days(mean(f_new))
     res["n_primera_inicial"] = len(f_ini); res["n_primera_nuevos"] = len(f_new)

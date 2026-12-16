@@ -164,3 +164,6 @@ Modelo actual (antiguo primero, cupos x1.0): atendidos 9.0/sem, lista final 484,
 Cupos x1.3: atendidos 11.5/sem, lista final 444, espera 132/123/175, D=0.60 (la regla "antiguo primero" no reproduce la espera).
 Selección al azar dentro de prioridad: cupos x1.0 → 8.7/sem, espera 102/94/201, D=0.22; x1.15 → 10.4/sem, D=0.20; x1.3 → 12.1/sem, lista 434, espera 95/86/193, D=0.16.
 Conclusión: dos desajustes: (1) capacidad efectiva ~20–25 % menor que la real reciente; (2) la regla de selección "más antiguo primero" no se parece a la realidad (esperas casi uniformes). Pendiente decisión del usuario sobre regla de selección y escala de cupos. Simulador sin cambios.
+
+## KPI de espera separado (backlog previo vs dentro de la simulación) — implementado
+`backlog_previo_inicial_days`, `espera_sim_primera_inicial_days` (+ `_atendidos_`), `espera_sim_primera_nuevos_days` (+ `_atendidos_`), `n_iniciales_atendidos_primera`, `n_nuevos_atendidos_primera`. Suma verificada: backlog previo 107.0 + espera en sim 184.3 = 291.3 = `t_primera_inicial_days` (52 sem, 6 semillas). Atendidos: iniciales esperan 101 d en la sim (239 de 387 atendidos), nuevos 168 d (238 de ~900).
