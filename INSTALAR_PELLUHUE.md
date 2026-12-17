@@ -1,5 +1,14 @@
 # Instalación y lanzamiento en Pelluhue (Ubuntu 22.04, i9-10900K, 64 GB)
 
+## Versión rápida (para conexión lenta): 3 comandos
+
+```bash
+unzip paquete_pelluhue.zip && cd SO
+bash ejecutar_todo_pelluhue.sh 16          # pide la clave de sudo una vez y sigue solo en segundo plano
+bash ejecutar_todo_pelluhue.sh estado      # cuando quieras ver el avance (pocas líneas)
+```
+Instala, verifica el simulador, hace la prueba de humo, corre el benchmark principal (~3–4 h) y la sensibilidad (~1 h) y deja `resultados_hcms.tar.gz`. Se puede cerrar la terminal; si el equipo se reinicia, repetir el segundo comando (reanuda). Los pasos detallados de abajo son la versión manual.
+
 Todo se ejecuta en una terminal. El simulador no lee archivos de datos: **no copies los Excel con datos de pacientes**.
 
 ## 1. Instalar (una vez, ~10 min)
