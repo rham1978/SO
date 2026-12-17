@@ -3,6 +3,7 @@
 # (aunque se cierre la terminal). Instala, verifica el simulador, hace la prueba de humo, corre el benchmark principal y la
 # sensibilidad, y deja los resultados en resultados_hcms.tar.gz.
 #   bash ejecutar_todo_pelluhue.sh [N_PROCESOS]     -> lanza (pide la clave de sudo una vez); N por defecto 16
+#   N_SEEDS=5 bash ejecutar_todo_pelluhue.sh 6      -> primera tanda corta con 5 seeds (despues se amplia a 15 repitiendo con N_SEEDS=15)
 #   bash ejecutar_todo_pelluhue.sh estado           -> muestra el avance en pocas lineas
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -10,8 +11,9 @@ mkdir -p pipeline_out/logs
 EST=pipeline_out/ESTADO.txt
 if [[ "${1:-}" == "estado" ]]; then
   echo "== $(date '+%F %T') =="; cat "$EST" 2>/dev/null || echo "sin estado todavia"
-  echo "principal: $(ls pipeline_out/plan_hcms/mu_0.25/resultado_*.json 2>/dev/null | wc -l)/135 corridas"
-  echo "sensibilidad: $(ls pipeline_out/plan_hcms/mu_0.1/resultado_*.json pipeline_out/plan_hcms/mu_0.5/resultado_*.json 2>/dev/null | wc -l)/30 corridas"
+  SD=${N_SEEDS:-15}
+  echo "principal: $(ls pipeline_out/plan_hcms/mu_0.25/resultado_*.json 2>/dev/null | wc -l)/$((9*SD)) corridas"
+  echo "sensibilidad: $(ls pipeline_out/plan_hcms/mu_0.1/resultado_*.json pipeline_out/plan_hcms/mu_0.5/resultado_*.json 2>/dev/null | wc -l)/$((2*SD)) corridas"
   pgrep -f correr_plan_hcms >/dev/null && echo "proceso: CORRIENDO" || echo "proceso: detenido o terminado"
   exit 0
 fi
