@@ -401,7 +401,7 @@ def _correr_una(modulo: str, macro_seed: int, out_dir: Path) -> dict:
 
 def ejecutar(modulos: list[str], n_seeds: int, n_cores: int, out_dir: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
-    tareas = [(m, s) for m in modulos for s in range(n_seeds)]
+    tareas = [(m, s) for s in range(n_seeds) for m in modulos]   # seed por seed: un corte parcial deja todos los metodos con las primeras seeds
 
     log.info("══ IFORS Benchmark ══")
     log.info("Módulos : %s", modulos)
