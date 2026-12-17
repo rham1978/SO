@@ -4,6 +4,7 @@
 set -euo pipefail
 N=${1:-8}
 cd "$(dirname "$0")"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1   # un hilo numerico por proceso: sin esto, N procesos x todos los hilos saturan el equipo
 python verificar_simulador.py
 rm -rf pipeline_out/humo
 python correr_plan_hcms.py --metodos M7 M11 RS --n_seeds 2 --b_sim 30 --r_final 3 --mu 0.25 --n_cores "$N" --out pipeline_out/humo 2>&1 | grep -v WARNING | tail -8

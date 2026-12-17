@@ -7,6 +7,7 @@
 #   bash ejecutar_todo_pelluhue.sh estado           -> muestra el avance en pocas lineas
 set -uo pipefail
 cd "$(dirname "$0")"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1   # un hilo numerico por proceso: sin esto, N procesos x todos los hilos saturan el equipo
 mkdir -p pipeline_out/logs
 EST=pipeline_out/ESTADO.txt
 if [[ "${1:-}" == "estado" ]]; then

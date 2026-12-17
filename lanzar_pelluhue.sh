@@ -8,6 +8,7 @@ FASE=${2:-principal}
 MU=${MU_ESTRELLA:-0.25}
 SEEDS=${N_SEEDS:-15}     # para una primera tanda corta: N_SEEDS=5 bash lanzar_pelluhue.sh ... (despues se amplia a 15 sin repetir)
 cd "$(dirname "$0")"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1   # un hilo numerico por proceso: sin esto, N procesos x todos los hilos saturan el equipo
 mkdir -p pipeline_out/logs
 REG=pipeline_out/logs/entorno_$(date +%Y%m%d_%H%M%S).txt
 { echo "inicio: $(date -Is)"; echo "commit: $(git rev-parse HEAD)"; echo "nucleos: $N"; python --version
