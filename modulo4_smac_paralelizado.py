@@ -13,19 +13,19 @@ Implementa los 6 tipos de SMAC3 según la imagen de referencia:
   6. Hyperband                  (bandit-based intensification)
 
 Parámetros del modelo que se optimizan (11):
-  1.  horas_especialista_1ra   → fixed_weekly_capacity (slots/sem 1ra consulta)
-  2.  horas_control_post       → fixed_post_control_hours (pac/sem control)
+  1.  cupos_1ra_semana   → fixed_weekly_capacity (slots/sem 1ra consulta)
+  2.  cupos_control_semana       → fixed_post_control_hours (pac/sem control)
   3.  cupos_laboratorio_ugd    → ugd_lab_per_week
   4.  cupos_ecografia_matrona  → mat_us_per_week
   5.  cupos_ecografia_ugd      → ugd_us_per_week
-  6.  dias_publicacion         → publish_lead_workdays
+  6.  cupos_laboratorio_matrona         → mat_lab_per_week
   7.  pct_bloqueo_1ra          → blocked_pct
   8.  pct_consultas_vacias     → empty_control_p_ugd
   9.  num_matronas             → matrona capacity
   10. num_agentes_ugd          → agent_capacity
   11. pct_no_contactabilidad   → not_contactable_p
 
-Objetivo por defecto: tts_full_days_mean (RECOMENDADO)
+Objetivo por defecto: J_hcms (RECOMENDADO)
 ─────────────────────────────────────────────────────
   Mide el tiempo total desde que el paciente ingresa al sistema hasta
   que completa toda su ruta post-consulta (alta o cirugía).
@@ -38,7 +38,7 @@ Objetivo por defecto: tts_full_days_mean (RECOMENDADO)
     · Post-consulta              (~127 días en baseline)
       Desde primera consulta hasta alta/cirugía (control, preq, quir).
 
-  Baseline: tts_full_days_mean = 279.78 días
+  Baseline: J_hcms = 279.78 días
   SMAC busca configuraciones que reduzcan este valor.
 
   Por qué es el mejor objetivo:
@@ -56,7 +56,7 @@ Otros objetivos disponibles (a minimizar):
 Uso:
     pip install smac
 
-    # Correr con objetivo por defecto (tts_full_days_mean)
+    # Correr con objetivo por defecto (J_hcms)
     python modulo4_smac.py --tipo hpo --n_trials 50 --n_corridas 3
 
     # Con paralelismo (3 workers = 1 por réplica, speedup ~3x)
@@ -79,6 +79,13 @@ O importar:
 ===============================================================================
 """
 
+# HCMS: usar el simulador corregido (simulador_corregido/) antes que el de la raiz
+import sys as _s, os as _o
+_D = _o.path.dirname(_o.path.abspath(__file__)); _SC = _o.path.join(_D, 'simulador_corregido')
+for _p in (_D, _SC):
+    while _p in _s.path: _s.path.remove(_p)
+    _s.path.insert(0, _p)
+_s.path.remove(_SC); _s.path.insert(0, _SC)
 import logging
 import json
 import time
@@ -210,13 +217,13 @@ def _aplicar_config_a_cfg(config, cfg_base):
     cfg = copy.deepcopy(cfg_base)
 
     # 1. Horas especialista 1ra consulta → slots/sem
-    if "horas_especialista_1ra" in config:
-        cfg.fixed_weekly_capacity     = int(config["horas_especialista_1ra"])
+    if "cupos_1ra_semana" in config:
+        cfg.fixed_weekly_capacity     = int(config["cupos_1ra_semana"])
         cfg.use_fixed_weekly_capacity = True
 
     # 2. Horas control post → pac/sem (cada paciente = 20 min)
-    if "horas_control_post" in config:
-        pac_sem = int(config["horas_control_post"])
+    if "cupos_control_semana" in config:
+        pac_sem = int(config["cupos_control_semana"])
         cfg.fixed_post_control_hours  = pac_sem * 20.0 / 60.0
         cfg.use_fixed_post_control_hours = True
 
@@ -233,8 +240,8 @@ def _aplicar_config_a_cfg(config, cfg_base):
         cfg.ugd_us_per_week = int(config["cupos_ecografia_ugd"])
 
     # 6. Días de publicación anticipada
-    if "dias_publicacion" in config:
-        cfg.publish_lead_workdays = int(config["dias_publicacion"])
+    if "cupos_laboratorio_matrona" in config:
+        cfg.mat_lab_per_week = int(config["cupos_laboratorio_matrona"])
 
     # 7. % Bloqueo primera consulta
     if "pct_bloqueo_1ra" in config:
@@ -283,7 +290,7 @@ def _worker_run_once(args: tuple) -> float:
                 sys.path.insert(0, d)
         from simulador_clinica_baseline import run_once, SimConfig
         cfg = SimConfig(**cfg_dict)
-        res = run_once(seed_offset=seed_offset, cfg=cfg)
+        res = run_once(seed_offset=seed_offset + int(__import__('os').environ.get('HCMS_SEED_BASE', '0')), cfg=cfg)  # HCMS: rango de semillas propio por macro-semilla
         if objetivo == "compuesto" and pesos_kpi:
             return sum(float(pesos_kpi.get(k, 0.0)) * float(res.get(k, 0.0))
                        for k in pesos_kpi)
@@ -299,7 +306,7 @@ def evaluar_configuracion(
     seed:       int   = 0,
     n_corridas: int   = 3,
     seed_base:  int   = 202,
-    objetivo:   str   = "tts_full_days_mean",
+    objetivo:   str   = "J_hcms",
     pesos_kpi:  dict  = None,
     budget:     float = None,
     n_workers:  int   = 0,
@@ -356,29 +363,29 @@ def crear_espacio_configuracion(seed: int = 42):
 
     cs = ConfigurationSpace(seed=seed)
     cs.add([
-        # 1. Slots/sem primera consulta (baseline=16)
-        IntHP("horas_especialista_1ra",  lower=8,   upper=30,  default_value=16),
+        # 1. Cupos/sem primera consulta (incumbente ~20, rango 10-40)
+        IntHP("cupos_1ra_semana",  lower=10,   upper=40,  default_value=20),
         # 2. Pac/sem control post (baseline=40)
-        IntHP("horas_control_post",      lower=20,  upper=70,  default_value=40),
+        IntHP("cupos_control_semana",      lower=20,  upper=70,  default_value=40),
         # 3. Cupos lab UGD/sem (baseline=54)
-        IntHP("cupos_laboratorio_ugd",   lower=20,  upper=100, default_value=54),
+        IntHP("cupos_laboratorio_ugd",   lower=54,   upper=100, default_value=54),
         # 4. Cupos eco matrona/sem (baseline=25)
-        IntHP("cupos_ecografia_matrona", lower=10,  upper=50,  default_value=25),
+        IntHP("cupos_ecografia_matrona", lower=25,   upper=50,  default_value=25),
         # 5. Cupos eco UGD/sem (baseline=25)
-        IntHP("cupos_ecografia_ugd",     lower=10,  upper=50,  default_value=25),
+        IntHP("cupos_ecografia_ugd",     lower=25,   upper=50,  default_value=25),
         # 6. Días publicación anticipada (baseline=5)
-        IntHP("dias_publicacion",        lower=1,   upper=10,  default_value=5),
+        IntHP("cupos_laboratorio_matrona",        lower=25,   upper=50,  default_value=25),
         # 7. % Bloqueo 1ra (baseline=0.32)
-        FloatHP("pct_bloqueo_1ra",       lower=0.05, upper=0.50, default_value=0.32),
+        FloatHP("pct_bloqueo_1ra",       lower=0.05, upper=0.35, default_value=0.32),
         # 8. % Consultas vacías UGD (baseline=0.30)
         FloatHP("pct_consultas_vacias",  lower=0.05, upper=0.50, default_value=0.30),
         # 9. Número matronas (baseline=1)
-        IntHP("num_matronas",            lower=1,   upper=4,   default_value=1),
+        IntHP("num_matronas",            lower=1,    upper=2,   default_value=1),
         # 10. Número agentes UGD (baseline=1)
-        IntHP("num_agentes_ugd",         lower=1,   upper=4,   default_value=1),
+        IntHP("num_agentes_ugd",         lower=1,    upper=2,   default_value=1),
         # 11. % No contactabilidad (baseline=0.30)
-        FloatHP("pct_no_contactabilidad",lower=0.05, upper=0.50, default_value=0.30),
-        FloatHP("pct_bloqueo_post_control", lower=0.05, upper=0.50, default_value=0.34),
+        FloatHP("pct_no_contactabilidad",lower=0.15, upper=0.30, default_value=0.30),
+        FloatHP("pct_bloqueo_post_control", lower=0.05, upper=0.35, default_value=0.34),
         
     ])
     return cs
@@ -738,7 +745,7 @@ def optimizar(
     n_corridas_eval: int   = 3,
     seed:            int   = 42,
     seed_base_modelo:int   = 202,
-    objetivo:        str   = "tts_full_days_mean",
+    objetivo:        str   = "J_hcms",
     pesos_kpi:       dict  = None,
     output_dir:      str   = None,
     guardar_json:    str   = None,
@@ -876,7 +883,7 @@ def comparar_todos(
     n_corridas_eval: int   = 2,
     seed:            int   = 42,
     seed_base_modelo:int   = 202,
-    objetivo:        str   = "tts_full_days_mean",
+    objetivo:        str   = "J_hcms",
     pesos_kpi:       dict  = None,
     tipos:           list  = None,
     guardar_json:    str   = "resultado_smac_comparacion.json",
@@ -973,12 +980,12 @@ def comparar_todos(
 def _get_baseline_val(param: str) -> str:
     """Retorna el valor baseline de un parámetro para mostrar en la comparación."""
     baseline = {
-        "horas_especialista_1ra":  "16",
-        "horas_control_post":      "40",
+        "cupos_1ra_semana":  "20",
+        "cupos_control_semana":      "40",
         "cupos_laboratorio_ugd":   "54",
         "cupos_ecografia_matrona": "25",
         "cupos_ecografia_ugd":     "25",
-        "dias_publicacion":        "5",
+        "cupos_laboratorio_matrona":        "25",
         "pct_bloqueo_1ra":         "0.32",
         "pct_consultas_vacias":    "0.30",
         "num_matronas":            "1",
@@ -996,7 +1003,7 @@ def evaluar_incumbente(
     incumbente:      dict,
     n_corridas:      int   = 10,
     seed_base:       int   = 300,
-    objetivo:        str   = "tts_full_days_mean",
+    objetivo:        str   = "J_hcms",
     guardar_json:    str   = "evaluacion_incumbente.json",
     n_workers:       int   = 0,
 ) -> dict:
@@ -1075,12 +1082,12 @@ def mostrar_espacio():
     print(f"\n  {'Parámetro':<35} {'Tipo':<8} {'Min':>6} {'Max':>6} {'Default':>8}  Descripción")
     print("  " + "─"*100)
     descs = {
-        "horas_especialista_1ra":   "Slots/sem primera consulta (baseline=16)",
-        "horas_control_post":       "Pac/sem control post especialista (baseline=40)",
+        "cupos_1ra_semana":   "Cupos/sem primera consulta (incumbente ~20, rango 10-40)",
+        "cupos_control_semana":       "Pac/sem control post especialista (baseline=40)",
         "cupos_laboratorio_ugd":    "Cupos lab UGD por semana (baseline=54)",
         "cupos_ecografia_matrona":  "Cupos eco matrona por semana (baseline=25)",
         "cupos_ecografia_ugd":      "Cupos eco UGD por semana (baseline=25)",
-        "dias_publicacion":         "Días hábiles anticipación agenda (baseline=5)",
+        "cupos_laboratorio_matrona":         "Cupos lab matrona por semana (baseline=25, piso = incumbente)",
         "pct_bloqueo_1ra":          "Fracción slots bloqueados 1ra consulta (baseline=0.32)",
         "pct_consultas_vacias":     "Fracción consultas vacías UGD control (baseline=0.30)",
         "num_matronas":             "Capacidad matrona — N profesionales (baseline=1)",
@@ -1098,7 +1105,7 @@ def mostrar_espacio():
     print(f"\n  Total: {len(cs.get_hyperparameters())} hiperparámetros")
 
     print("\n" + "="*80)
-    print("OBJETIVO DE OPTIMIZACIÓN — tts_full_days_mean (MINIMIZAR)")
+    print("OBJETIVO DE OPTIMIZACIÓN — J_hcms (MINIMIZAR)")
     print("="*80)
     print(f"""
   Definición:
@@ -1152,10 +1159,10 @@ if __name__ == "__main__":
         help="Corridas del modelo por evaluación (default: 3)"
     )
     parser.add_argument(
-        "--objetivo", type=str, default="tts_full_days_mean",
+        "--objetivo", type=str, default="J_hcms",
         choices=["wl_total_end", "wl_first_end",
-                 "tts_first_attended_days_mean", "tts_full_days_mean"],
-        help="KPI a minimizar (default: tts_full_days_mean)"
+                 "tts_first_attended_days_mean", "J_hcms"],
+        help="KPI a minimizar (default: J_hcms)"
     )
     parser.add_argument(
         "--seed", type=int, default=42,

@@ -5,7 +5,7 @@ calibrar_lambda.py
 ═══════════════════════════════════════════════════════════════════════
 Calibra el parámetro λ para la función objetivo combinada:
 
-    f(x) = tts_full_days_mean(x) - λ · total_atenciones(x)
+    f(x) = J_hcms(x) - λ · total_atenciones(x)
 
 λ se estima de tres formas complementarias sobre muestras del espacio
 de decisión, usando el propio DES como fuente de verdad:
@@ -70,8 +70,8 @@ log = logging.getLogger("calibrar_lambda")
 # Variables enteras del espacio de decisión
 # ───────────────────────────────────────────────────────────────────────
 ENTEROS = {
-    "horas_especialista_1ra", "horas_control_post", "cupos_laboratorio_ugd",
-    "cupos_ecografia_matrona", "cupos_ecografia_ugd", "dias_publicacion",
+    "cupos_1ra_semana", "cupos_control_semana", "cupos_laboratorio_ugd",
+    "cupos_ecografia_matrona", "cupos_ecografia_ugd", "cupos_laboratorio_matrona",
     "num_matronas", "num_agentes_ugd",
 }
 
@@ -93,14 +93,14 @@ def _vector_a_cfg(x: np.ndarray):
         v = lo + float(x[i]) * (hi - lo)
         vals[nombre] = int(round(v)) if nombre in ENTEROS else float(v)
 
-    cfg.fixed_weekly_capacity        = int(vals["horas_especialista_1ra"])
+    cfg.fixed_weekly_capacity        = int(vals["cupos_1ra_semana"])
     cfg.use_fixed_weekly_capacity    = True
-    cfg.fixed_post_control_capacity  = int(vals["horas_control_post"])
+    cfg.fixed_post_control_capacity  = int(vals["cupos_control_semana"])
     cfg.use_fixed_post_control_hours = True
     cfg.ugd_lab_per_week             = int(vals["cupos_laboratorio_ugd"])
     cfg.mat_us_per_week              = int(vals["cupos_ecografia_matrona"])
     cfg.ugd_us_per_week              = int(vals["cupos_ecografia_ugd"])
-    cfg.publish_lead_workdays        = int(vals["dias_publicacion"])
+    cfg.mat_lab_per_week             = int(vals["cupos_laboratorio_matrona"])
     cfg.blocked_pct                  = float(vals["pct_bloqueo_1ra"])
     cfg.empty_control_p_ugd          = float(vals["pct_consultas_vacias"])
     cfg.matrona_capacity             = int(vals["num_matronas"])
@@ -128,7 +128,7 @@ def _worker(args):
     for r in range(n_reps):
         try:
             res = run_once(seed_offset=seed_base + punto_idx * n_reps + r, cfg=cfg)
-            tts_vals.append(float(res["tts_full_days_mean"]))
+            tts_vals.append(float(res["J_hcms"]))
             at_vals.append(int(res.get("total_atenciones", 0)))
             at_first_vals.append(int(res.get("total_atenciones_first", 0)))
             at_post_vals.append(int(res.get("total_atenciones_post", 0)))
@@ -172,7 +172,7 @@ def _calcular_elasticidad(n_reps: int, n_cores: int) -> dict:
         for r in range(n_reps):
             try:
                 res = run_once(seed_offset=seed_base + r, cfg=cfg)
-                tts.append(float(res["tts_full_days_mean"]))
+                tts.append(float(res["J_hcms"]))
                 at.append(int(res.get("total_atenciones", 0)))
             except Exception:
                 pass
@@ -181,9 +181,9 @@ def _calcular_elasticidad(n_reps: int, n_cores: int) -> dict:
 
     # Baseline
     cfg_base = copy.deepcopy(CFG)
-    cfg_base.fixed_weekly_capacity     = int(PARAM_BASELINE["horas_especialista_1ra"])
+    cfg_base.fixed_weekly_capacity     = int(PARAM_BASELINE["cupos_1ra_semana"])
     cfg_base.use_fixed_weekly_capacity = True
-    cfg_base.fixed_post_control_capacity  = int(PARAM_BASELINE["horas_control_post"])
+    cfg_base.fixed_post_control_capacity  = int(PARAM_BASELINE["cupos_control_semana"])
     cfg_base.use_fixed_post_control_hours = True
 
     tts_base, at_base = eval_cfg(cfg_base, seed_base=600_000, n_reps=n_reps)
@@ -191,17 +191,17 @@ def _calcular_elasticidad(n_reps: int, n_cores: int) -> dict:
 
     # Perturbación 1: +4 slots/sem primera consulta (~25% del baseline de 16)
     cfg_up = copy.deepcopy(cfg_base)
-    cfg_up.fixed_weekly_capacity = int(PARAM_BASELINE["horas_especialista_1ra"]) + 4
+    cfg_up.fixed_weekly_capacity = int(PARAM_BASELINE["cupos_1ra_semana"]) + 4
     tts_up, at_up = eval_cfg(cfg_up, seed_base=601_000, n_reps=n_reps)
 
     # Perturbación 2: -4 slots/sem primera consulta
     cfg_dn = copy.deepcopy(cfg_base)
-    cfg_dn.fixed_weekly_capacity = max(8, int(PARAM_BASELINE["horas_especialista_1ra"]) - 4)
+    cfg_dn.fixed_weekly_capacity = max(8, int(PARAM_BASELINE["cupos_1ra_semana"]) - 4)
     tts_dn, at_dn = eval_cfg(cfg_dn, seed_base=602_000, n_reps=n_reps)
 
     # Perturbación 3: +8 cupos control post (~20% del baseline de 40)
     cfg_post = copy.deepcopy(cfg_base)
-    cfg_post.fixed_post_control_capacity = int(PARAM_BASELINE["horas_control_post"]) + 8
+    cfg_post.fixed_post_control_capacity = int(PARAM_BASELINE["cupos_control_semana"]) + 8
     tts_post, at_post = eval_cfg(cfg_post, seed_base=603_000, n_reps=n_reps)
 
     elasticidades = []
@@ -408,7 +408,7 @@ def _reporte(datos: list[dict], lambdas: dict, elast: dict, out: Path) -> str:
     lineas = [
         "═" * 65,
         "CALIBRACIÓN DE λ — FUNCIÓN OBJETIVO COMBINADA",
-        "  f(x) = tts_full_days_mean(x) - λ · total_atenciones(x)",
+        "  f(x) = J_hcms(x) - λ · total_atenciones(x)",
         "═" * 65,
         "",
         f"Muestra: {len(datos)} configuraciones aleatorias",

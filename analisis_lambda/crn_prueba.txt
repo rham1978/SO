@@ -1,0 +1,3 @@
+inc vs mu/cfg 0.25: media dif 76.6  sd dif (CRN) 7.44  sd dif (indep) 7.73  rho 0.13  reduccion de var 7%  sd inc 7.4 sd cfg 2.3
+inc vs mu/cfg 0.75: media dif 59.1  sd dif (CRN) 7.22  sd dif (indep) 7.80  rho 0.23  reduccion de var 14%  sd inc 7.4 sd cfg 2.6
+inc vs mu/cfg 0.0: media dif 95.8  sd dif (CRN) 8.20  sd dif (indep) 7.90  rho -0.11  reduccion de var -8%  sd inc 7.4 sd cfg 2.8

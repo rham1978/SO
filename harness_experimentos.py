@@ -33,6 +33,13 @@ Autor: preparado para la presentación IFORS (julio 2026).
 """
 
 from __future__ import annotations
+# HCMS: usar el simulador corregido (simulador_corregido/) antes que el de la raiz
+import sys as _s, os as _o
+_D = _o.path.dirname(_o.path.abspath(__file__)); _SC = _o.path.join(_D, 'simulador_corregido')
+for _p in (_D, _SC):
+    while _p in _s.path: _s.path.remove(_p)
+    _s.path.insert(0, _p)
+_s.path.remove(_SC); _s.path.insert(0, _SC)
 import argparse
 import concurrent.futures
 import dataclasses
@@ -81,7 +88,7 @@ class EvaluadorPresupuestado:
     Para módulos que no la aceptan, ver adaptadores más abajo.
     """
 
-    def __init__(self, macro_seed: int, b_sim: int, objetivo: str = "tts_full_days_mean"):
+    def __init__(self, macro_seed: int, b_sim: int, objetivo: str = "J_hcms"):
         self.macro_seed = macro_seed
         self.b_sim      = b_sim
         self.objetivo   = objetivo
@@ -146,7 +153,7 @@ class EvaluadorPresupuestado:
 # ───────────────────────────────────────────────────────────────────────
 
 def correr_una(metodo: str, macro_seed: int, b_sim: int, r_final: int,
-               objetivo: str = "tts_full_days_mean") -> dict:
+               objetivo: str = "J_hcms") -> dict:
     """
     Ejecuta UN método con UNA macro-seed, dentro del presupuesto b_sim,
     re-evalúa el incumbente y devuelve el registro completo.
@@ -210,8 +217,8 @@ def _cfg_desde_vector(x_unit: np.ndarray, benchmark_mode: bool = False) -> dict:
     from simulador_clinica_baseline import SimConfig, CFG
 
     ENTEROS = {
-        "horas_especialista_1ra", "horas_control_post", "cupos_laboratorio_ugd",
-        "cupos_ecografia_matrona", "cupos_ecografia_ugd", "dias_publicacion",
+        "cupos_1ra_semana", "cupos_control_semana", "cupos_laboratorio_ugd",
+        "cupos_ecografia_matrona", "cupos_ecografia_ugd", "cupos_laboratorio_matrona",
         "num_matronas", "num_agentes_ugd",
     }
     cfg = dataclasses.replace(CFG)  # copia del baseline
@@ -224,14 +231,14 @@ def _cfg_desde_vector(x_unit: np.ndarray, benchmark_mode: bool = False) -> dict:
         valores[nombre] = v
 
     # Mapeo nombre→atributo de SimConfig (idéntico a _aplicar_config_a_cfg)
-    cfg.fixed_weekly_capacity        = int(valores["horas_especialista_1ra"])
+    cfg.fixed_weekly_capacity        = int(valores["cupos_1ra_semana"])
     cfg.use_fixed_weekly_capacity    = True
-    cfg.fixed_post_control_capacity  = int(valores["horas_control_post"])
+    cfg.fixed_post_control_capacity  = int(valores["cupos_control_semana"])
     cfg.use_fixed_post_control_hours = True
     cfg.ugd_lab_per_week             = int(valores["cupos_laboratorio_ugd"])
     cfg.mat_us_per_week              = int(valores["cupos_ecografia_matrona"])
     cfg.ugd_us_per_week              = int(valores["cupos_ecografia_ugd"])
-    cfg.publish_lead_workdays        = int(valores["dias_publicacion"])
+    cfg.mat_lab_per_week               = int(valores["cupos_laboratorio_matrona"])
     cfg.blocked_pct                  = float(valores["pct_bloqueo_1ra"])
     cfg.empty_control_p_ugd          = float(valores["pct_consultas_vacias"])
     cfg.matrona_capacity             = int(valores["num_matronas"])
