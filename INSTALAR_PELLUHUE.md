@@ -4,10 +4,10 @@ Todo se ejecuta en una terminal. El simulador no lee archivos de datos: **no cop
 
 ## 1. Instalar (una vez, ~10 min)
 
-**Opción A — sin GitHub (el caso de Pelluhue):** copia el archivo `paquete_pelluhue.tar.gz` (≈ 0,7 MB, solo código; sin datos de pacientes) por pendrive, correo o Drive, y en la terminal:
+**Opción A — sin GitHub (el caso de Pelluhue):** copia el archivo `paquete_pelluhue.zip` (≈ 0,8 MB, solo código; sin datos de pacientes) por pendrive, correo o Drive, y en la terminal:
 ```bash
-sudo apt update && sudo apt install -y python3-venv python3-pip tmux
-tar xzf paquete_pelluhue.tar.gz && cd SO
+sudo apt update && sudo apt install -y python3-venv python3-pip tmux unzip
+unzip paquete_pelluhue.zip && cd SO
 python3 -m venv .venv && source .venv/bin/activate
 pip install --upgrade pip && pip install -r requirements_analisis.txt
 ```
