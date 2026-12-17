@@ -149,7 +149,7 @@ The main finding: every optimizer reduces ATS relative to the incumbent policy i
 
 The central contribution of this work is applied: we show that SMAC-SK, obtained by coupling the SMAC sequential model-based configuration framework \citep{Lindauer2022,Hutter2011} with a stochastic-kriging surrogate \citep{Ankenman2010} in place of its default random-forest or Gaussian-process surrogates, is a practical and effective tool for improving capacity planning for CMI at CRS Cordillera, and we recommend it as the configuration-search method of choice for this class of problem. The methodological novelty is deliberately narrow. Stochastic kriging with expected improvement is an established approach to simulation optimization with heterogeneous noise (for example, Quan et al., 2013), and kriging-based optimizers with integer and categorical variables exist; what we are not aware of in the literature we reviewed is the use of a stochastic-kriging surrogate inside the SMAC configuration loop, which supplies native handling of mixed integer and continuous variables together with an explicit separation of intrinsic simulation variance and extrinsic metamodel uncertainty. We therefore present SMAC-SK as a specific, practical combination validated on a real capacity-planning problem, not as a new class of algorithm.
 
-Beyond this central result, the work contributes: first, a statistically validated DES model of the CMI patient pathway at CRS Cordillera. Second, a controlled benchmark of seven black-box optimizers, including SMAC-SK, under common random numbers, showing that every algorithmically optimized configuration reduces ATS relative to the expert-driven policy currently in use in every one of 15 independent runs. Third, an empirical characterization of the trade-off between convergence guarantees and achieved performance: the only benchmarked method with a formal almost-sure convergence guarantee (ASTRO-DF) does not outperform the SMAC-based methods and needs roughly four times their compute, which motivates further methodological work on DFO methods that retain convergence guarantees under structural heteroscedasticity.
+Beyond this central result, the work contributes: first, a statistically validated DES model of the CMI patient pathway at CRS Cordillera. Second, a controlled benchmark of nine black-box optimizers, including SMAC-SK, random search and simulated annealing as baselines, with equal replication budgets and paired re-evaluation under common random numbers [RESULTS TO BE UPDATED FROM THE NEW BENCHMARK]. Third, an empirical characterization of the trade-off between convergence guarantees and achieved performance: the only benchmarked method with a formal almost-sure convergence guarantee (ASTRO-DF) does not outperform the SMAC-based methods and needs roughly four times their compute, which motivates further methodological work on DFO methods that retain convergence guarantees under structural heteroscedasticity.
 
 
 \section{Case Study}
@@ -286,14 +286,18 @@ Resident post-op review request
 \label{sec:problem}
 
 
-We seek a capacity configuration $x = (x_1,\dots,x_{12}) \in \mathcal{X}$ that minimizes ATS, the mean number of days from referral to discharge, for CMI patients at CRS Cordillera. The decision space is mixed-integer, $\mathcal{X} \subset \mathbb{Z}^{8} \times \mathbb{R}^{4}$, with eight integer variables (slot counts, staffing levels, scheduling lead time) and four continuous variables (blocking and loss rates), all subject to box constraints $\ell \le x \le u$ as listed in Table~\ref{tab:decisionvars}. Formally:
+We seek a capacity configuration $x = (x_1,\dots,x_{12}) \in \mathcal{X}$ that reduces the waiting time of CMI patients at CRS Cordillera without simply buying more capacity. The decision space is mixed-integer, $\mathcal{X} \subset \mathbb{Z}^{8} \times \mathbb{R}^{4}$, with eight integer variables (slot counts and staffing levels) and four continuous variables (blocking, empty-consultation and non-contactability rates), all subject to box constraints $\ell \le x \le u$ as listed in Table~\ref{tab:decisionvars}; the publication lead time is fixed at five working days.
 
+\paragraph{Waiting-time indicator.} Let $\mathrm{ATS}_{\mathrm{pen}}(x;\omega)$ be the mean time from referral to the end of the pathway over a 52-week horizon, where a patient who leaves the system without having been attended is counted as waiting until week~52. This censoring-penalised definition prevents a configuration from lowering the average by letting patients exit the system unattended. The number of patients without attention and the strictly completed pathways are reported as secondary indicators.
+
+\paragraph{Resource-use index.} Let $C(x)$ be the mean of eight resource ratios relative to the incumbent policy (first-consultation slots, control slots, laboratory slots for UGD and for midwives, ultrasound slots for midwives and for UGD, number of midwives, number of UGD agents), so that $C=1$ for the incumbent. The index weights the eight resources equally; it is a proxy for capacity effort and not a monetary cost.
+
+\paragraph{Objective.} We minimise the scalarised objective
 \begin{equation}
-\min_{x \in \mathcal{X}} \; f(x) = \mathbb{E}\big[\mathrm{ATS}(x;\omega)\big],
+\min_{x \in \mathcal{X}} \; J(x) = \mathbb{E}\big[\mathrm{ATS}_{\mathrm{pen}}(x;\omega)\big] + \mu\,\mathrm{ATS}_{\mathrm{ref}}\,\big(C(x)-1\big),
 \label{eq:problem}
 \end{equation}
-
-where $\omega$ captures simulation randomness (arrivals, weekly capacity, Initial time backlog). Because $f(x)$ has no closed form, each evaluation requires a full DES run and returns only the noisy estimate $\mathrm{ATS}(x;\omega)$.
+with $\mathrm{ATS}_{\mathrm{ref}} = 308.0$ days (incumbent mean) and $\mu = 0.25$, the elbow of the ATS--$C$ frontier obtained by sweeping $\mu$ over a surrogate fitted to 400 space-filling configurations (Appendix~\ref{app:mu}); $\mu \in \{0.1, 0.5\}$ are used as sensitivity analyses. Without the term in $C$ the optimum would simply raise every resource to its upper bound. Here $\omega$ captures simulation randomness (arrivals, weekly capacity, initial backlog). Because $\mathbb{E}[\mathrm{ATS}_{\mathrm{pen}}]$ has no closed form, each evaluation requires a full DES run and returns only a noisy estimate.
 
 A feature of this evaluator that shapes the choice of optimizer is that output variance $\sigma^2(x)$ is not constant across $\mathcal{X}$. Configurations near capacity saturation, where queues are long and sensitive to small perturbations, are substantially noisier than configurations with slack. Figure~\ref{fig:pathway} illustrates where this arises structurally: blocking, no-show, and non-contactability rates interact with slot counts in a way that makes the queue regime, and therefore the noise level, a function of $x$. This heteroscedasticity invalidates the constant-variance assumption that underlies the convergence guarantees of most DFO and SO methods, and motivates an optimizer that can estimate $\sigma^2(x)$ locally.
 
@@ -337,7 +341,13 @@ The DES model is implemented in SimPy and covers the full CMI pathway from refer
 
 \subsection{Benchmark Design}
 
-The validated DES evaluator is coupled to seven optimizers, each run for $S = 15$ independent macro-seeds: SPSA \citep{Spall1992}; ASTRO-DF \citep{Shashaani2018}; two SMAC configurations with Gaussian-process (SMAC-GP+EI) and random-forest (SMAC-RF) surrogates \citep{Lindauer2022}; and three stochastic-kriging-based methods (SMAC-SK, SK-Adaptive, SK-KGCP \citep{Scott2011}). The SMAC-based methods evaluate each candidate configuration with $n_r = 3$ DES replications; SPSA uses 5 replications per gradient evaluation, and ASTRO-DF allocates replications adaptively. The nominal budget is $B = 150$ simulator evaluations per macro-replication ($S \times B = 2{,}250$ evaluations per method); because the stopping rules of SPSA, ASTRO-DF, and SK-Adaptive count evaluations differently, the number actually used by each method is reported in Table~\ref{tab:results}. At the end of each run, the final configuration is re-evaluated with 50 fresh replications under CRN, and this re-evaluation is the ATS value attributed to the run. All methods are compared on ATS and patients served against the incumbent policy, which is evaluated with 18 replications (Appendix~\ref{app:replication}). Table~\ref{tab:methods} summarises each method's surrogate type, variance modeling, mixed-integer support, and convergence guarantees.
+The validated DES evaluator is coupled to nine optimizers, each run for $S = 15$ independent macro-seeds: SPSA \citep{Spall1992}; ASTRO-DF \citep{Shashaani2018}; two SMAC configurations with Gaussian-process (SMAC-GP+EI) and random-forest (SMAC-RF) surrogates \citep{Lindauer2022}; three stochastic-kriging-based methods (SMAC-SK, SK-Adaptive, SK-KGCP \citep{Scott2011}); and two baselines, random search (RS) and simulated annealing for discrete stochastic problems (SA, after \citet{Alrefaei1999}, with an untuned initial temperature of 5 days). All methods spend approximately the same budget of $B = 300$ simulation replications per macro-seed ($S \times B = 4{,}500$ per method). SMAC-based methods evaluate each candidate with $n_r = 3$ replications (100 trials, the first 25 from a Sobol design); SPSA evaluates $x^{\pm}$ and the new iterate with 5 replications each (19 iterations); ASTRO-DF allocates replications adaptively, reducing the sampling of its last iteration so that the budget is not exceeded; RS and SA use exactly 300 replications. The number of replications actually used by each method is reported in Table~\ref{tab:results}.
+
+\paragraph{Common random numbers and seeds.} Each macro-seed uses its own range of simulation seeds during optimisation, so macro-seeds are independent. ASTRO-DF and SPSA start from a different Sobol point in each macro-seed. At the end of each run the final configuration is re-evaluated with $R = 50$ fresh replications whose seeds ($900{,}000 + r$) are common to all methods, to the incumbent, and to the manual policies, so that all comparisons are paired. A preliminary check showed a correlation of only $0.1$--$0.2$ between the incumbent and optimised configurations under common seeds, so the variance reduction from pairing is modest.
+
+\paragraph{Reference policies.} Besides the incumbent, we evaluate two management policies: publishing the agenda five or seven working days ahead, the latter represented by 85\% contactability, with and without the 70\% contactability of the incumbent.
+
+\paragraph{Statistical comparison.} Methods are compared on the re-evaluated objective $J$ with a Friedman test over macro-seeds, followed by paired Wilcoxon signed-rank tests with Holm correction and 95\% confidence intervals of the paired differences. No equivalence margin is used: a non-significant difference is interpreted as lack of evidence of a difference, not as equivalence. Table~\ref{tab:methods} summarises each method's surrogate type, variance modeling, mixed-integer support, and convergence guarantees.
 
 \begin{table}[H]
 \centering
@@ -432,6 +442,7 @@ $x^{*} = \arg\min \hat{\mu}(x)$.
 \end{figure}
 
 
+% TODO: Results below are from the previous experiment (7 methods, B=150, ATS objective); replace with the 9-method, B=300, J-objective results (analizar_benchmark_hcms.py).
 \section{Results}
 \label{sec:results}
 
@@ -552,7 +563,7 @@ Staffing of the UGD agents is not the binding constraint. In 52-week replication
 
 \subsection{Limitations}
 
-The study has three limitations that bound the scope of its conclusions. First, the DES evaluator and benchmark results are specific to CMI at CRS Cordillera. The decision-variable structure is generic to ambulatory specialty care, but transferability to another clinic or specialty within the Servicio Salud Metropolitano Oriente network has not been tested empirically. Second, the administrative rates reach approximately 5\%, which is the lower bound of their admissible range, and the model attaches no cost or feasibility constraint to reducing them; the prescription should be read as a direction of improvement whose attainable magnitude must be checked against operational records. Third, as noted in Section~\ref{sec:results}, the output validation covers first-consultation waiting times, and the best-run results are selected among 15 runs, so the run-level means are the appropriate summary of expected performance.
+The study has the following limitations. First, the DES evaluator and benchmark results are specific to CMI at CRS Cordillera, and transferability to other clinics has not been tested. Second, the validation covers first-consultation waiting times in the July--September regime; control consultations are not validated against records, and the selection rule of the model was calibrated in-sample. Third, the administrative rates reach approximately 5\%, the lower bound of their range, and the model attaches no cost or feasibility constraint to reducing them; the prescription should be read as a direction of improvement. Fourth, the number of control slots reaches its upper bound (70 per week) in the optimised configurations; this cap is a management constraint and not an estimate of the true optimum. Fifth, the index $C$ weights the eight resources equally and is not a monetary cost, the choice $\mu=0.25$ is an elbow criterion, and the frontier is estimated through a surrogate. Sixth, the temperature of the SA baseline was not tuned, and ASTRO-DF is run with a budget smaller than that for which its convergence guarantees are stated. Finally, best-run results are selected among 15 runs, so run-level means are the appropriate summary of expected performance.
 
 
 
@@ -596,6 +607,10 @@ Method 3 & Seq., rel.\ error 5\%   & 262.25 & 14.65 & [250.0, 274.5] &  8 \\
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
+
+\section{Choice of the trade-off weight $\mu$}
+\label{app:mu}
+We evaluated 400 space-filling (Sobol) configurations with three replications each and fitted a Gaussian-process surrogate of $\mathrm{ATS}_{\mathrm{pen}}$ (cross-validated $R^2=0.993$). Sweeping $\mu$ traces the ATS--$C$ frontier: $\mu=0$ yields $C=1.59$ and ATS of 213 days; $\mu\in[0.25,0.35]$ yields $C=1.23$ and 231.3 days ($-24.9\%$ against the incumbent); $\mu\ge1$ returns to $C\approx1.01$ with 271 days ($-11.9\%$). We take $\mu=0.25$, the elbow of this frontier, as the primary value and $\mu\in\{0.1,0.5\}$ as sensitivity analyses. The number of patients served is reported along the frontier as a secondary indicator and not as a Pareto objective, since it improves together with ATS.
 
 \section{Statistical validation of the DES model}
 \label{app:validation}
