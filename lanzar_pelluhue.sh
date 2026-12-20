@@ -19,8 +19,8 @@ if [[ "$FASE" == "principal" || "$FASE" == "todo" ]]; then
     --out pipeline_out/plan_hcms 2>&1 | tee -a pipeline_out/logs/principal.log
 fi
 if [[ "$FASE" == "sensibilidad" || "$FASE" == "todo" ]]; then
-  for M in 0 0.1 0.5; do   # sensibilidad al peso mu con el mejor metodo del benchmark principal (SMAC-GP, M4); mu=0 = solo ATS (como IFORS)
-    python correr_plan_hcms.py --metodos M4 --n_seeds "$SEEDS" --mu "$M" --n_cores "$N" \
+  for M in 0 0.5 0.1; do   # sensibilidad al peso mu con las tres variantes SMAC (GP=M4, RF=M4RF, SK=M7); mu=0 = solo ATS (como IFORS)
+    python correr_plan_hcms.py --metodos M4 M4RF M7 --n_seeds "$SEEDS" --mu "$M" --n_cores "$N" \
       --out pipeline_out/plan_hcms 2>&1 | tee -a pipeline_out/logs/sensibilidad_mu$M.log
   done
 fi
