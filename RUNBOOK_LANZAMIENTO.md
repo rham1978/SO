@@ -67,3 +67,6 @@ Hash del simulador, commit del repositorio, lista de semillas, versiones de smac
 ## 7. Incidentes abiertos
 
 - La simulación de 3 años continuos (persistencia) se perdió dos veces por falta de memoria del entorno; no hay resultados. Se repetirá con menos procesos en paralelo.
+
+## Shapley (analisis complementario)
+`python shapley_recursos.py --res pipeline_out/plan_hcms/mu_0.25 --metodo M7 --r 20 --n_cores 8` (8 recursos, 256 coaliciones, ~5.100 replicas); `--jugadores todas --r 10` para las 12 variables. Ejecutar despues del benchmark. Salida: shapley.csv/json/png.
