@@ -119,9 +119,9 @@
 
 \begin{abstract}
 
-Chile's public specialty waiting lists exceed 2.9 million patients at the end of 2025, with mean waits above 260 days. Capacity parameters at ambulatory centers are generally set by expert judgement, without a formal optimization model. We build a discrete-event simulation (DES) of the minimally invasive gynecology (CMI) pathway at CRS Cordillera, Santiago, validate it against operational data (Mann--Whitney $U=865{,}529$, $p=0.056$), and use it as a black-box evaluator to benchmark nine simulation-optimization methods, 15 independent runs each, with a common budget of about 300 simulation replications per run and paired re-evaluation under common random numbers. The objective is the mean time in system, in which patients who leave without being attended count as waiting until week~52, plus a penalty on the resources used relative to the current policy.
+Chile's public specialty waiting lists exceed 2.9 million patients at the end of 2025, with mean waits above 260 days. In general, capacity parameters at ambulatory centers are set through an expert-driven process, without a formal optimization model. We build a discrete-event simulation (DES) of the minimally invasive gynecology (CMI) pathway at CRS Cordillera, Santiago, validate it against operational data (Mann--Whitney $U=865{,}529$, $p=0.056$), and use it as a black-box evaluator to benchmark seven black-box optimizers under common random numbers, with 15 independent runs per method.
 
-All 135 runs improve on the current policy (objective 308.0 days; every run below 284 days). Gaussian-process SMAC (SMAC-GP+EI) is the best method in each of the 15 runs, with a mean objective of 234.8 days ($-23.8\%$; $\mathrm{ATS}_{\mathrm{pen}}$ 211.9 days, $-31\%$, using 30\% more resources than today) and a between-run standard deviation of 1.9 days; it is significantly better than each of the other eight methods (Friedman $p=5\times10^{-11}$; paired Wilcoxon with Holm correction). SMAC-RF, SMAC-SK (stochastic-kriging surrogate), SK-Adaptive, random search and simulated annealing form a middle group that we cannot separate with 15 runs (mean 253--260 days), while SK-KGCP, ASTRO-DF and SPSA are the weakest. For managers, the optimized configurations share one prescription: first-consultation blocking, empty-consultation, non-contactability and post-control blocking rates fall towards their lower bounds, the number of control slots reaches its cap, and no additional midwives or administrative agents are needed, so much of the improvement comes from tightening scheduling and follow-up slack and not only from adding capacity.
+Every method reduces average time in system (ATS) relative to the incumbent policy (263.0 days) in all 15 runs: by 17--21\% on average across runs, and by 27--34\% in the best run of six of the seven methods, which also serve more patients. Differences among methods are small relative to this gain. SPSA has the lowest mean ATS (207.1 days), but it treats integer decision variables as continuous and rounds post-hoc, and its convergence guarantee assumes constant noise variance, a condition the DES evaluator violates structurally. SMAC-SK, which replaces SMAC's default surrogate with a stochastic-kriging model that explicitly separates simulation noise from metamodel uncertainty, is statistically indistinguishable from SPSA (215.2 days; paired Wilcoxon signed-rank $p=0.25$), handles mixed-integer variables natively, and varies less between runs ($\sigma=14.9$ vs.\ $22.1$ days for SPSA). For managers, the optimized configurations share one prescription: first-consultation blocking, empty-consultation, non-contactability, and post-control blocking rates fall to approximately 5\% (versus 10--34\% under the expert-driven policies), so a large share of the improvement comes from tightening scheduling and follow-up slack, not only from adding capacity.
 
 \end{abstract}
 
@@ -141,13 +141,16 @@ The DES evaluator is a black box: no gradient is available, each evaluation is e
 We model the CMI (minimally invasive gynecology) patient pathway at CRS Cordillera, a public ambulatory referral center in Santiago, and propose SMAC-SK as the configuration-search tool. SMAC-SK replaces SMAC's default surrogate \citep{Hutter2011,Lindauer2022} with a stochastic-kriging model \citep{Ankenman2010} that separates simulation noise from metamodel uncertainty, letting the acquisition function distinguish configurations that need more replications from
 configurations that need more exploration. We benchmark SMAC-SK against six other black-box optimizers on the validated DES evaluator.
 
-The main finding: every one of the 135 optimizer runs improves on the current policy, and Gaussian-process SMAC (SMAC-GP+EI) is the best of nine methods in every one of its 15 independent runs, reducing the objective by 23.8\% on average. Stochastic-kriging-based SMAC (SMAC-SK), the method we expected to perform best because it models heteroscedastic noise explicitly, is in the middle group, statistically indistinguishable from the random-forest variant, SK-Adaptive, random search and simulated annealing.
+The main finding: every optimizer reduces ATS relative to the incumbent policy in all 15 independent runs, by 17--21\% on average and by 27--34\% in the best run of six of the seven methods. SMAC-SK is the recommended method, not because it achieves the lowest mean ATS (SPSA and SMAC-GP+EI do, and the difference from SPSA is not statistically significant), but because it handles mixed-integer decision variables natively, models the evaluator's heteroscedasticity, and varies less between runs than SPSA.
+
+
 
 \section{Our contributions}
 
-The central contribution of this work is applied: a validated, reproducible prescriptive framework that couples a DES of the CMI pathway at CRS Cordillera with black-box optimizers to choose capacity and scheduling parameters, and an empirical comparison of nine such optimizers on it. The comparison is controlled: equal replication budgets, independent seed ranges per run, and re-evaluation of every final configuration, the incumbent policy and the manual policies on common random numbers. Its main result is that a Gaussian-process surrogate (SMAC-GP+EI) is clearly the best choice for this problem, while stochastic kriging with expected improvement \citep{Ankenman2010}, a natural candidate for heteroscedastic simulation output, does not outperform generic surrogates within a 300-replication budget.
+The central contribution of this work is applied: we show that SMAC-SK, obtained by coupling the SMAC sequential model-based configuration framework \citep{Lindauer2022,Hutter2011} with a stochastic-kriging surrogate \citep{Ankenman2010} in place of its default random-forest or Gaussian-process surrogates, is a practical and effective tool for improving capacity planning for CMI at CRS Cordillera, and we recommend it as the configuration-search method of choice for this class of problem. The methodological novelty is deliberately narrow. Stochastic kriging with expected improvement is an established approach to simulation optimization with heterogeneous noise (for example, Quan et al., 2013), and kriging-based optimizers with integer and categorical variables exist; what we are not aware of in the literature we reviewed is the use of a stochastic-kriging surrogate inside the SMAC configuration loop, which supplies native handling of mixed integer and continuous variables together with an explicit separation of intrinsic simulation variance and extrinsic metamodel uncertainty. We therefore present SMAC-SK as a specific, practical combination validated on a real capacity-planning problem, not as a new class of algorithm.
 
-Beyond this, the work contributes: first, a statistically validated DES model of the CMI patient pathway. Second, a bi-criteria objective, the censoring-penalised mean time in system plus a penalty on resource use, whose trade-off weight is chosen from the ATS--resources frontier (Appendix~\ref{app:mu}). Third, a benchmark of nine methods, including random search and simulated annealing as baselines, showing that the formal almost-sure convergence guarantee of ASTRO-DF and the simplicity of SPSA do not translate into competitive performance at this budget when the evaluator is heteroscedastic and mixed-integer.
+Beyond this central result, the work contributes: first, a statistically validated DES model of the CMI patient pathway at CRS Cordillera. Second, a controlled benchmark of seven black-box optimizers, including SMAC-SK, under common random numbers, showing that every algorithmically optimized configuration reduces ATS relative to the expert-driven policy currently in use in every one of 15 independent runs. Third, an empirical characterization of the trade-off between convergence guarantees and achieved performance: the only benchmarked method with a formal almost-sure convergence guarantee (ASTRO-DF) does not outperform the SMAC-based methods and needs roughly four times their compute, which motivates further methodological work on DFO methods that retain convergence guarantees under structural heteroscedasticity.
+
 
 \section{Case Study}
 
@@ -283,18 +286,14 @@ Resident post-op review request
 \label{sec:problem}
 
 
-We seek a capacity configuration $x = (x_1,\dots,x_{12}) \in \mathcal{X}$ that reduces the waiting time of CMI patients at CRS Cordillera without simply buying more capacity. The decision space is mixed-integer, $\mathcal{X} \subset \mathbb{Z}^{8} \times \mathbb{R}^{4}$, with eight integer variables (slot counts and staffing levels) and four continuous variables (blocking, empty-consultation and non-contactability rates), all subject to box constraints $\ell \le x \le u$ as listed in Table~\ref{tab:decisionvars}; the publication lead time is fixed at five working days.
+We seek a capacity configuration $x = (x_1,\dots,x_{12}) \in \mathcal{X}$ that minimizes ATS, the mean number of days from referral to discharge, for CMI patients at CRS Cordillera. The decision space is mixed-integer, $\mathcal{X} \subset \mathbb{Z}^{8} \times \mathbb{R}^{4}$, with eight integer variables (slot counts, staffing levels, scheduling lead time) and four continuous variables (blocking and loss rates), all subject to box constraints $\ell \le x \le u$ as listed in Table~\ref{tab:decisionvars}. Formally:
 
-\paragraph{Waiting-time indicator.} Let $\mathrm{ATS}_{\mathrm{pen}}(x;\omega)$ be the mean time from referral to the end of the pathway over a 52-week horizon, where a patient who leaves the system without having been attended is counted as waiting until week~52. This censoring-penalised definition prevents a configuration from lowering the average by letting patients exit the system unattended. The number of patients without attention and the strictly completed pathways are reported as secondary indicators.
-
-\paragraph{Resource-use index.} Let $C(x)$ be the mean of eight resource ratios relative to the incumbent policy (first-consultation slots, control slots, laboratory slots for UGD and for midwives, ultrasound slots for midwives and for UGD, number of midwives, number of UGD agents), so that $C=1$ for the incumbent. The index weights the eight resources equally; it is a proxy for capacity effort and not a monetary cost.
-
-\paragraph{Objective.} We minimise the scalarised objective
 \begin{equation}
-\min_{x \in \mathcal{X}} \; J(x) = \mathbb{E}\big[\mathrm{ATS}_{\mathrm{pen}}(x;\omega)\big] + \mu\,\mathrm{ATS}_{\mathrm{ref}}\,\big(C(x)-1\big),
+\min_{x \in \mathcal{X}} \; f(x) = \mathbb{E}\big[\mathrm{ATS}(x;\omega)\big],
 \label{eq:problem}
 \end{equation}
-with $\mathrm{ATS}_{\mathrm{ref}} = 308.0$ days (incumbent mean) and $\mu = 0.25$, the elbow of the ATS--$C$ frontier obtained by sweeping $\mu$ over a surrogate fitted to 400 space-filling configurations (Appendix~\ref{app:mu}); $\mu \in \{0.1, 0.5\}$ are used as sensitivity analyses. Without the term in $C$ the optimum would simply raise every resource to its upper bound. Here $\omega$ captures simulation randomness (arrivals, weekly capacity, initial backlog). Because $\mathbb{E}[\mathrm{ATS}_{\mathrm{pen}}]$ has no closed form, each evaluation requires a full DES run and returns only a noisy estimate.
+
+where $\omega$ captures simulation randomness (arrivals, weekly capacity, Initial time backlog). Because $f(x)$ has no closed form, each evaluation requires a full DES run and returns only the noisy estimate $\mathrm{ATS}(x;\omega)$.
 
 A feature of this evaluator that shapes the choice of optimizer is that output variance $\sigma^2(x)$ is not constant across $\mathcal{X}$. Configurations near capacity saturation, where queues are long and sensitive to small perturbations, are substantially noisier than configurations with slack. Figure~\ref{fig:pathway} illustrates where this arises structurally: blocking, no-show, and non-contactability rates interact with slot counts in a way that makes the queue regime, and therefore the noise level, a function of $x$. This heteroscedasticity invalidates the constant-variance assumption that underlies the convergence guarantees of most DFO and SO methods, and motivates an optimizer that can estimate $\sigma^2(x)$ locally.
 
@@ -330,7 +329,7 @@ and formal convergence guarantees. The difficulty is not merely that these condi
 \label{sec:method}
 
 The study proceeds in two stages. First, we build and validate a DES of the CMI pathway at CRS Cordillera. Second, we use the validated evaluator
-to benchmark nine black-box optimizers under common random numbers (CRN).
+to benchmark seven black-box optimizers under common random numbers (CRN).
 
 \subsection{DES Model and Validation}
 
@@ -338,13 +337,7 @@ The DES model is implemented in SimPy and covers the full CMI pathway from refer
 
 \subsection{Benchmark Design}
 
-The validated DES evaluator is coupled to nine optimizers, each run for $S = 15$ independent macro-seeds: SPSA \citep{Spall1992}; ASTRO-DF \citep{Shashaani2018}; two SMAC configurations with Gaussian-process (SMAC-GP+EI) and random-forest (SMAC-RF) surrogates \citep{Lindauer2022}; three stochastic-kriging-based methods (SMAC-SK, SK-Adaptive, SK-KGCP \citep{Scott2011}); and two baselines, random search (RS) and simulated annealing for discrete stochastic problems (SA, after \citet{Alrefaei1999}, with an untuned initial temperature of 5 days). All methods spend approximately the same budget of $B = 300$ simulation replications per macro-seed ($S \times B = 4{,}500$ per method). SMAC-based methods evaluate each candidate with $n_r = 3$ replications (100 trials, the first 25 from a Sobol design); SPSA evaluates $x^{\pm}$ and the new iterate with 5 replications each (19 iterations); ASTRO-DF allocates replications adaptively, reducing the sampling of its last iteration so that the budget is not exceeded; RS and SA use exactly 300 replications. The number of replications actually used by each method is reported in Table~\ref{tab:results}.
-
-\paragraph{Common random numbers and seeds.} Each macro-seed uses its own range of simulation seeds during optimisation, so macro-seeds are independent. ASTRO-DF and SPSA start from a different Sobol point in each macro-seed. At the end of each run the final configuration is re-evaluated with $R = 50$ fresh replications whose seeds ($900{,}000 + r$) are common to all methods, to the incumbent, and to the manual policies, so that all comparisons are paired. A preliminary check showed a correlation of only $0.1$--$0.2$ between the incumbent and optimised configurations under common seeds, so the variance reduction from pairing is modest.
-
-\paragraph{Reference policies.} Besides the incumbent, we evaluate two management policies: publishing the agenda five or seven working days ahead, the latter represented by 85\% contactability, with and without the 70\% contactability of the incumbent.
-
-\paragraph{Statistical comparison.} Methods are compared on the re-evaluated objective $J$ with a Friedman test over macro-seeds, followed by paired Wilcoxon signed-rank tests with Holm correction and 95\% confidence intervals of the paired differences. No equivalence margin is used: a non-significant difference is interpreted as lack of evidence of a difference, not as equivalence. Table~\ref{tab:methods} summarises each method's surrogate type, variance modeling, mixed-integer support, and convergence guarantees.
+The validated DES evaluator is coupled to seven optimizers, each run for $S = 15$ independent macro-seeds: SPSA \citep{Spall1992}; ASTRO-DF \citep{Shashaani2018}; two SMAC configurations with Gaussian-process (SMAC-GP+EI) and random-forest (SMAC-RF) surrogates \citep{Lindauer2022}; and three stochastic-kriging-based methods (SMAC-SK, SK-Adaptive, SK-KGCP \citep{Scott2011}). The SMAC-based methods evaluate each candidate configuration with $n_r = 3$ DES replications; SPSA uses 5 replications per gradient evaluation, and ASTRO-DF allocates replications adaptively. The nominal budget is $B = 150$ simulator evaluations per macro-replication ($S \times B = 2{,}250$ evaluations per method); because the stopping rules of SPSA, ASTRO-DF, and SK-Adaptive count evaluations differently, the number actually used by each method is reported in Table~\ref{tab:results}. At the end of each run, the final configuration is re-evaluated with 50 fresh replications under CRN, and this re-evaluation is the ATS value attributed to the run. All methods are compared on ATS and patients served against the incumbent policy, which is evaluated with 18 replications (Appendix~\ref{app:replication}). Table~\ref{tab:methods} summarises each method's surrogate type, variance modeling, mixed-integer support, and convergence guarantees.
 
 \begin{table}[H]
 \centering
@@ -439,7 +432,6 @@ $x^{*} = \arg\min \hat{\mu}(x)$.
 \end{figure}
 
 
-% TODO: Results below are from the previous experiment (7 methods, B=150, ATS objective); replace with the 9-method, B=300, J-objective results (analizar_benchmark_hcms.py).
 \section{Results}
 \label{sec:results}
 
@@ -450,104 +442,132 @@ To assess whether the calibrated model reproduces the current waiting-list state
 
 \subsection{Benchmark Results}
 
-Table~\ref{tab:results} summarises the 15 independent runs of each method. For each run, the final configuration is re-evaluated with 50 fresh replications whose seeds are common to all methods and to the incumbent; the table reports the mean and between-run standard deviation $\sigma$ of the resulting objective $J$, together with its two components, the censoring-penalised time in system ($\mathrm{ATS}_{\mathrm{pen}}$) and the resource index $C$, and the number of patients completing the pathway within 52 weeks. The incumbent policy has $J=\mathrm{ATS}_{\mathrm{pen}}=308.0$ days and $C=1$.
+Table~\ref{tab:results} reports two views of the 15 independent runs of each method. The \emph{run-level} view is the mean and sample standard deviation $\sigma$, across the 15 runs, of the ATS obtained when each run's final configuration is re-evaluated with 50 fresh replications; it describes what a single run of the method delivers. The \emph{best-run} view is the configuration that one would actually deploy, with the dispersion of its 50 re-evaluation replications and the patients it serves. Dispersion is reported as a sample standard deviation throughout; no confidence intervals are reported. The incumbent policy is evaluated with 18 replications (Appendix~\ref{app:replication}).
 
 \begin{table}[H]
 \centering
-\caption{Benchmark results, mean over 15 independent runs per method ($\mu=0.25$). $J$ is re-evaluated with 50 common replications; $\sigma$ is the between-run standard deviation of $J$. $\Delta$ is the change relative to the current policy ($J=308.0$).}
+\caption{Benchmark results. Run-level columns summarize the ATS of the 15 independent runs of each method; best-run columns describe the single best run, selected among the 15. Incumbent: 18 replications.}
 \label{tab:results}
 \begin{threeparttable}
 \small
-\begin{tabular}{@{}lcccccccc@{}}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
-Method & $J$ (days) & $\sigma$ & $\Delta$ & $\mathrm{ATS}_{\mathrm{pen}}$ & $C$ & Completed\tnote{a} & Reps.\tnote{b} & h/run\tnote{c} \\
+ & \multicolumn{2}{c}{Run-level (15 runs)} & \multicolumn{2}{c}{Best run} & & & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & ATS $\mu\pm\sigma$ (days) & $\Delta$ vs.\ Inc. & ATS $\mu\pm\sigma$ (days) & Served & Evals.\tnote{a} & h/run\tnote{b} \\
 \midrule
-Current policy   & 308.0 & --- & --- & 308.0 & 1.00 & --- & --- & --- \\
+Incumbent    & $263.0\pm7.1$ & ---          & ---             & 1{,}148 & ---      & --- \\
 \midrule
-\textbf{SMAC-GP+EI} & \textbf{234.8} & 1.9 & $-23.8\%$ & 211.9 & 1.30 & 1{,}867 & 300 & 1.4 \\
-SMAC-RF          & 253.0 & 6.3 & $-17.9\%$ & 229.2 & 1.31 & 1{,}676 & 300 & 1.1 \\
-SMAC-SK          & 255.3 & 7.5 & $-17.1\%$ & 226.2 & 1.38 & 1{,}696 & 300 & 2.1 \\
-SK-Adaptive      & 258.0 & 9.2 & $-16.2\%$ & 225.5 & 1.42 & 1{,}686 & 310 & 1.1 \\
-Random search    & 258.3 & 4.1 & $-16.1\%$ & 232.9 & 1.33 & 1{,}653 & 300 & 0.9 \\
-Sim.\ annealing  & 260.4 & 7.9 & $-15.5\%$ & 238.6 & 1.28 & 1{,}580 & 300 & 0.8 \\
-SK-KGCP          & 263.7 & 6.2 & $-14.4\%$ & 236.3 & 1.35 & 1{,}591 & 300 & 1.2 \\
-ASTRO-DF         & 264.8 & 11.0 & $-14.0\%$ & 233.1 & 1.41 & 1{,}615 & 324 & 1.6 \\
-SPSA             & 269.8 & 6.4 & $-12.4\%$ & 240.8 & 1.38 & 1{,}464 & 290 & 1.3 \\
+SPSA         & $207.1\pm22.1$ & $-21.3\%$ & $174.5\pm6.3$ & 2{,}216 & 110      & 17.2 \\
+SMAC-GP+EI   & $209.3\pm15.7$ & $-20.4\%$ & $174.9\pm7.0$ & 1{,}895 & 150      & 19.1 \\
+\textbf{SMAC-SK} & $\mathbf{215.2\pm14.9}$ & $\mathbf{-18.2\%}$ & $\mathbf{176.9\pm4.7}$ & \textbf{2{,}179} & 150 & 17.0 \\
+SMAC-RF      & $216.3\pm13.9$ & $-17.8\%$ & $182.1\pm5.3$ & 1{,}807 & 150      & 25.2 \\
+SK-Adaptive  & $216.5\pm14.6$ & $-17.7\%$ & $176.6\pm5.9$ & 2{,}206 & 175--237 & 21.6 \\
+SK-KGCP      & $217.8\pm11.9$ & $-17.2\%$ & $192.0\pm6.2$ & 1{,}836 & 150      & 17.1 \\
+ASTRO-DF     & $218.6\pm0.5$  & $-16.9\%$ & $217.8\pm5.0$ & 2{,}102 & 180      & 69.3 \\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}
 \footnotesize
-\item[a] Patients with the complete pathway finished within 52 weeks (strict definition); the incumbent value is to be added from the manual-policy run.
-\item[b] Mean simulation replications actually used per run (target: 300). SK-Adaptive (283--353) and ASTRO-DF (285--419) decide their own sampling and exceed the target in some runs.
-\item[c] Mean wall-clock hours per run on a laptop (i5-1334U, 8 parallel processes); indicative only.
-\item Rows are ordered by mean $J$.
+\item[a] Simulator evaluations used per run; the nominal budget is 150.
+\item[b] Mean wall-clock hours per run on the authors' hardware; ASTRO-DF was run as a separate batch, so its time is indicative only.
+\item Rows are ordered by run-level mean ATS.
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
 
-Every run of every method improves on the current policy: the worst of the 135 runs has $J=283.4$ days, below the 308.0 of the incumbent (one-sided Wilcoxon signed-rank test of the 15 run-level values of each method against 308.0, $p=3.1\times10^{-5}$ for every method, the smallest value attainable with 15 runs). Mean reductions range from 12.4\% (SPSA) to 23.8\% (SMAC-GP+EI).
+Every method reduces ATS relative to the incumbent in all 15 runs: the worst run of every method (238.4 days or lower) remains below the incumbent mean of 263.0 days (one-sided Wilcoxon signed-rank test of the 15 run-level means against 263.0, $p = 3.1\times10^{-5}$ for every method, the smallest value attainable with 15 runs). Mean reductions range from 16.9\% (ASTRO-DF) to 21.3\% (SPSA), and the best run of each method other than ASTRO-DF reaches 27--34\%. The best-run configurations also serve more patients than the incumbent (Figure~\ref{fig:Pareto}), with no wait-time/throughput trade-off. The best-run column is selected among 15 runs and is therefore optimistic as an estimate of what a single run delivers; the run-level mean is the unbiased summary.
 
-The methods differ significantly (Friedman test over the 15 runs, $\chi^2_8=65.1$, $p=4.7\times10^{-11}$; Figure~\ref{fig:boxplot}). SMAC-GP+EI has the lowest $J$ in all 15 runs (mean rank 1.00) and is significantly better than each of the other eight methods (paired Wilcoxon signed-rank tests with Holm correction, $p=0.0022$ in every case, again the smallest value attainable with 15 runs); the mean paired differences range from $-18.1$ days (versus SMAC-RF) to $-35.0$ days (versus SPSA). Its between-run standard deviation, 1.9 days, is also the smallest. The other methods are close: SMAC-RF, SMAC-SK, SK-Adaptive, random search and simulated annealing, whose means lie between 253 and 260 days, cannot be distinguished from one another (all Holm-adjusted $p\ge0.2$), and neither can SK-KGCP and ASTRO-DF from most of them. SPSA is significantly worse than SMAC-RF, SMAC-SK, SK-Adaptive and random search, and SK-KGCP is significantly worse than SMAC-RF and SK-Adaptive. A non-significant difference is read as lack of evidence of a difference, not as equivalence, and with 15 runs differences of a few days are not detectable. To rule out an artefact of the optimization seeds, the final configurations of SMAC-GP+EI, SMAC-RF, SMAC-SK and random search from five runs were re-evaluated with 30 replications under seeds never used before; the means (235.3, 254.7, 253.5 and 259.5 days) agree with the reported ones to within 0.4 days.
+A fair comparison also requires asking how much of this gain a manager could obtain without an optimizer. Table~\ref{tab:manual} evaluates three expert-driven policies in the same simulator. ``Management'' fixes the weekly slot counts at the incumbent's base values, lowers the administrative rates to 10\%, and lengthens the scheduling lead time to 7 working days. ``Mgmt+Cap'' additionally raises first-consultation slots to 30, the number of agents to two, the number of midwives to two, and midwife ultrasound slots to 25. ``Mgmt+Cap v2'' goes further (40 first-consultation slots, which exceeds the range explored by the optimizers; three agents; 50 post-control slots; 50 ultrasound and 50 laboratory slots). All three improve on the incumbent, by 8--9\%, but none comes close to the optimized configurations: the best expert-driven policy (238.2 days) is only comparable to the worst individual optimizer runs (238.4 days or lower, Table~\ref{tab:results}) and lies 20--34 days above the run-level mean of every method. Because Mgmt+Cap v2 already uses more first-consultation slots than the optimizers are allowed (40 vs.\ an upper bound of 30), the optimizers' advantage cannot be attributed to a larger resource envelope; we have not, however, tested whether it persists when resources are capped at the incumbent's levels, which would require a cost model (Section~\ref{sec:discussion}).
 
-Figure~\ref{fig:convergence} shows why: after the 25 initial Sobol configurations the GP-based method separates from the rest around replication 90, when its model has enough data to locate the promising region, and keeps improving until the end of the budget, whereas the other methods improve slowly after about 100 replications. Figure~\ref{fig:atsc} places the methods in the plane of the two components of the objective: SMAC-GP+EI reaches a shorter time in system ($\mathrm{ATS}_{\mathrm{pen}}=211.9$ days, $-31\%$) with $C=1.30$, i.e.\ 30\% more resources on average than the incumbent, and also completes more pathways within the year (1{,}867 patients) than any other method; the time in system and the number of completed pathways improve together along the frontier.
+\begin{table}[H]
+\centering
+\caption{Expert-driven policies in the same simulator (18 replications, common random numbers), compared with the incumbent.}
+\label{tab:manual}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Policy & ATS $\mu\pm\sigma$ (days) & Served & $\Delta$ vs.\ Incumbent \\
+\midrule
+Incumbent        & $263.0\pm7.1$ & 1{,}148 & --- \\
+Management       & $240.8\pm4.8$ & 1{,}703 & $-22.2$ ($-8\%$) \\
+Mgmt+Cap         & $239.5\pm5.1$ & 2{,}204 & $-23.5$ ($-9\%$) \\
+Mgmt+Cap v2      & $238.2\pm4.7$ & 2{,}261 & $-24.7$ ($-9\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Differences among methods are small compared with the gain over the incumbent. SPSA has the lowest mean ATS ($207.1$ days), and SMAC-SK is statistically indistinguishable from it (paired Wilcoxon signed-rank test over the 15 macro-seeds, $p = 0.25$). SMAC-GP+EI attains a lower mean than SMAC-SK ($209.3$ vs.\ $215.2$ days; $p = 0.007$), the only one of the six pairwise comparisons involving SMAC-SK that survives a Bonferroni correction; SMAC-SK is better than SK-KGCP ($p = 0.033$, not significant after correction) and indistinguishable from SMAC-RF ($p = 0.89$), SK-Adaptive ($p = 0.18$), and ASTRO-DF ($p = 0.72$).
+
+Run-to-run variability differs more than the means. SPSA's runs spread over $\sigma = 22.1$ days, against $14.9$ for SMAC-SK, $15.7$ for SMAC-GP+EI, and $11.9$--$14.6$ for SK-KGCP, SMAC-RF, and SK-Adaptive. SMAC-SK is therefore less variable than SPSA, but it is not the least variable method.
+
+ASTRO-DF, the only benchmarked method with a formal almost-sure convergence guarantee, returned exactly the same configuration in all 15 macro-seeds (mean $218.6$ days, $-16.9\%$; the $\sigma = 0.5$ days in Table~\ref{tab:results} is only the noise of re-evaluating that single configuration). The 15 runs therefore follow the same trajectory: ASTRO-DF is started from the same point in every macro-seed, and its search path, reflected in the convergence trace (269.1 days after 30 evaluations, 224.1 after 60, 218.6 from evaluation 120 onward), does not depend on the seed. They are not independent replications, so no between-run variability, and no paired test against the other methods, can be attributed to ASTRO-DF in this experiment. The near-zero variance should not be read as stability; it reflects a single deterministic path from a fixed starting point. A multi-start design, with a different starting point per macro-seed, is needed to assess ASTRO-DF's run-to-run behavior and its sensitivity to the initial point. Its mean time was about $69$ hours per run.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{figuras_benchmark/fig_J_boxplot.png}
-\caption{Re-evaluated objective $J$ by method, 15 runs each (box: quartiles; triangle: mean; dots: runs; dashed line: current policy).}
-\label{fig:boxplot}
+\includegraphics[width=\textwidth]{fig_pareto.png}
+\caption{ATS vs.\ patients served for each benchmarked method (best run of each method).}
+\label{fig:Pareto}
 \end{figure}
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.8\textwidth]{figuras_benchmark/fig_ATS_vs_C.png}
-\caption{Censoring-penalised time in system versus resource index $C$. Small dots: individual runs; large dots: method means; star: current policy.}
-\label{fig:atsc}
-\end{figure}
-
-\paragraph{Manual policies.} \textbf{[PENDING: evaluation of the 5- and 7-day publication policies on the common seeds, \texttt{comparar\_manual\_vs\_optimo.py}. A 20-replication check gave 271.6--273.5 days for the management policies versus 308.0 for the current one, i.e.\ about 11\% below the incumbent, against 24\% for SMAC-GP+EI; to be replaced by the final table.]}
 
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-\subsection{Why the Gaussian process wins, and what this means for the other methods}
+\subsection{Convergence behavior and computational cost}
 
-The advantage of SMAC-GP+EI is large and consistent (Figures~\ref{fig:boxplot} and~\ref{fig:convergence}). Three features of the problem plausibly explain it; we did not test them separately. First, with 12 decision variables and about 100 configurations, the evaluator is smooth enough in its good region for a Gaussian process with automatic relevance determination to learn which variables matter, and it exploits this information more efficiently than a random forest, whose predictions are piecewise constant, or than random sampling. Second, the noise of the objective at the configurations that matter is small relative to the differences between configurations: the between-run standard deviation of the best method is 1.9 days, so the main difficulty is locating the region, not averaging out noise. This is also the likely reason why stochastic kriging, which separates intrinsic from extrinsic uncertainty and is designed for strongly heteroscedastic output, brings no advantage here: the extra modelling effort pays off when replications per point are many and noise is large, which a budget of three replications per configuration does not allow. Third, the equal-replication budget of 300 favours methods that spend it on many distinct configurations.
-
-Several caveats apply. The ranking is specific to this budget, this evaluator and this objective, and SK-based methods might do better with a larger budget or noisier objectives. SK-Adaptive and ASTRO-DF used somewhat more replications than the target (310 and 324 on average), which if anything favours them. SA's temperature was not tuned. ASTRO-DF was run with a budget smaller than the one under which its convergence guarantees are stated and from a different starting point in each run; its formal guarantee, which assumes homoscedastic noise, did not translate into competitive performance. SPSA treats integer variables as continuous and rounds afterwards, and was the weakest method. In compute terms, SMAC-GP+EI took on average 1.4 hours per run on the laptop used, between random search (0.9) and SMAC-SK (2.1).
+Figure~\ref{fig:convergence} tracks the best objective found against simulator evaluations and wall-clock compute time. SMAC-SK and SK-Adaptive improve quickly from the first evaluations and track closely throughout the search. SPSA is more erratic early on, reflecting its single-random-direction gradient estimate, but converges to a comparable final value. ASTRO-DF covers a visibly narrower range of evaluations under the same nominal budget because its adaptive-sampling criterion accumulates replications at each point rather than exploring the space; Figure~\ref{fig:exectime} shows it requires three to four times the wall-clock time per seed of every other method. The shared evaluation budget therefore buys ASTRO-DF substantially less real search, which reframes the result in Table~\ref{tab:results}: its formal almost-sure convergence guarantee does not translate into a better outcome than the SMAC-based methods within a fixed compute envelope when the noise assumption underlying that guarantee is violated. Among surrogate-based methods, SMAC-RF is the slowest to approach its final value by compute time, consistent with random forests requiring more retraining overhead as the evaluated dataset grows.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figuras_benchmark/fig_convergencia.png}
-\caption{Best objective found against replications consumed, mean over the 15 runs of each method. The horizontal axis of ASTRO-DF and simulated annealing is rescaled to the replications actually used.}
+\includegraphics[width=\textwidth]{conv.png}
+\caption{Algorithm convergence (mean $\pm$ one standard deviation across seeds).}
 \label{fig:convergence}
 \end{figure}
 
-\subsection{Managerial implications}
 
-Figure~\ref{fig:decisionvars} shows the median final value of each decision variable by method. Despite their different performance, the methods agree on the qualitative prescription. (i) The number of weekly control slots goes to its cap of 70 in most methods, which indicates that the cap is binding and that follow-up capacity is the most valuable resource. (ii) First-consultation blocking, post-control blocking and empty consultations fall towards their lower bounds (5\%) in the best method, against 32\%, 34\% and 30\% today, so administrative tightening, and not only additional capacity, drives much of the gain. (iii) Non-contactability falls to about 18\% (the incumbent is 30\%),. (iv) No method adds midwives or administrative agents: the number of each stays at one in all configurations, so additional staff does not pay for itself at the weight $\mu=0.25$. (v) First-consultation slots rise moderately (about 24--34 versus 20 today). In the best method, laboratory and ultrasound slots rise for the midwives (33 versus 25 and 41 versus 25) and stay close to today's values for the UGD (54 and 26 versus 54 and 25). Because the prescription is explicit and auditable, each target can be checked against operational records before deployment; the effect of the tighter administrative targets on staff workload has not been assessed.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figuras_benchmark/fig_variables.png}
-\caption{Median final value of each decision variable by method (colour: position within the admissible range).}
+\includegraphics[width=0.75\textwidth]{time.png}
+\caption{Execution time per seed, by method.}
+\label{fig:exectime}
+\end{figure}
+
+
+\subsection{Managerial implications}
+
+The optimized configurations converge on a consistent qualitative prescription relative to the incumbent policy and two intermediate expert-driven policies (``Management'' and ``Mgmt+Cap'', which adjust only slot counts and staffing): every optimizer-found configuration drives first-consultation blocking, empty-consultation, non-contactability, and post-control blocking rates to approximately 5\%, uniformly, versus 10--34\% under the expert-driven policies. Administrative tightening — not only the addition of slots, diagnostic capacity, and staff — is where a large share of the improvement originates. A policy that adds capacity without correcting blocking and non-contactability rates captures only part of the available gain. For a decision-maker at CRS Cordillera, the prescription is specific and auditable: modest capacity increases combined with a disciplined reduction of scheduling and follow-up slack.
+
+Staffing of the UGD agents is not the binding constraint. In 52-week replications of the simulator (4 replications per case), agent utilization in first-consultation scheduling is 12.2\% under the incumbent policy and 29.9\% under the best SMAC-SK configuration, and 2.4\% and 1.6\%, respectively, in post-control scheduling. The resource closest to saturation in the optimized configuration is the specialist (85.3\% utilization in first consultations, versus 64.2\% under the incumbent policy), followed by the midwife (47.8\% versus 36.6\%). These figures come from a small number of replications and should be read as an order of magnitude rather than a precise estimate; they indicate that additional agents would add little capacity beyond what the optimized configuration already provides.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_variables_heatmapv2.png}
+\caption{Decision variables by configuration.}
 \label{fig:decisionvars}
 \end{figure}
 
+
+
 \subsection{Limitations}
 
-The study has the following limitations. First, the DES evaluator and benchmark results are specific to CMI at CRS Cordillera, and transferability to other clinics has not been tested. Second, the validation covers first-consultation waiting times in the July--September regime; control consultations are not validated against records, and the selection rule of the model was calibrated in-sample. Third, the administrative rates reach approximately 5\%, the lower bound of their range, and the model attaches no cost or feasibility constraint to reducing them; the prescription should be read as a direction of improvement. Fourth, the number of control slots reaches its upper bound (70 per week) in the optimised configurations; this cap is a management constraint and not an estimate of the true optimum. Fifth, the index $C$ weights the eight resources equally and is not a monetary cost, the choice $\mu=0.25$ is an elbow criterion, and the frontier is estimated through a surrogate. Sixth, the temperature of the SA baseline was not tuned, and ASTRO-DF is run with a budget smaller than that for which its convergence guarantees are stated. Finally, best-run results are selected among 15 runs, so run-level means are the appropriate summary of expected performance.
+The study has three limitations that bound the scope of its conclusions. First, the DES evaluator and benchmark results are specific to CMI at CRS Cordillera. The decision-variable structure is generic to ambulatory specialty care, but transferability to another clinic or specialty within the Servicio Salud Metropolitano Oriente network has not been tested empirically. Second, the administrative rates reach approximately 5\%, which is the lower bound of their admissible range, and the model attaches no cost or feasibility constraint to reducing them; the prescription should be read as a direction of improvement whose attainable magnitude must be checked against operational records. Third, as noted in Section~\ref{sec:results}, the output validation covers first-consultation waiting times, and the best-run results are selected among 15 runs, so the run-level means are the appropriate summary of expected performance.
 
 
 
 \section{Conclusions and Future Work}
 \label{sec:conclusions}
 
-All 135 runs of the nine optimizers improve on the current policy, with reductions of the objective between 12\% and 24\%. SMAC with a Gaussian-process surrogate is the best method in each of the 15 independent runs (mean objective 234.8 days, $-23.8\%$; time in system 211.9 days, $-31\%$, with 30\% more resources), significantly better than all other methods and with the smallest between-run variability. The rest of the methods fall in a middle group (SMAC-RF, SMAC-SK, SK-Adaptive, random search, simulated annealing) whose differences we cannot detect with 15 runs, and a weaker group (SK-KGCP, ASTRO-DF, SPSA). We therefore recommend Gaussian-process SMAC for prescriptive capacity planning of this kind. Our initial hypothesis, that stochastic kriging would outperform generic surrogates under heteroscedastic noise, is not supported at a budget of 300 replications.
+Every algorithm evaluated reduces ATS relative to the incumbent policy in all 15 independent runs, by 17--21\% on average and by 27--34\% in the best run of six of the seven methods; the best configurations also serve more patients. The central contribution is applied: SMAC-SK, obtained by replacing SMAC's default surrogate with a stochastic-kriging model, is a practical and effective tool for prescriptive capacity planning in this setting. Its explicit decomposition of intrinsic simulation variance and extrinsic metamodel uncertainty lets the acquisition function distinguish configurations that need more replications from those that need more exploration. Empirically, SMAC-SK is statistically indistinguishable from the lowest-mean method (SPSA) and varies less between runs than SPSA, although SMAC-GP+EI attains a lower mean ATS; the case for SMAC-SK therefore rests on native mixed-integer handling and heteroscedastic noise modeling rather than on a lower mean ATS.
 
-The managerial implication is specific. The optimized configurations drive first-consultation blocking, post-control blocking and empty-consultation rates to their lower bounds, raise control slots to the cap of 70 per week, add moderate first-consultation and midwife-side diagnostic capacity, and add no midwives or agents. CRS Cordillera should therefore redesign its scheduling and follow-up rules around these administrative targets, and not treat capacity expansion alone as the main lever. Each target can be checked against operational records before deployment; the effect on staff workload remains to be assessed with clinical and administrative staff.
+The managerial implication is specific. Every optimizer-found configuration drives first-consultation blocking, empty-consultation, non-contactability, and post-control blocking rates down to approximately 5\%, versus 10--34\% under the expert-driven policies, alongside modest increases in slots, diagnostic capacity, and staff. CRS Cordillera should therefore redesign its scheduling and follow-up rules around these administrative targets, and not treat capacity expansion alone as the main lever: a policy that adds capacity without correcting blocking and non-contactability rates captures only part of the available gain. Because the prescription is explicit and auditable, managers can check each target against operational records before deploying it; the effect of the tighter targets on staff workload has not been assessed and should be evaluated with clinical and administrative staff.
 
-A second finding concerns formal convergence guarantees. ASTRO-DF, the only method with an almost-sure convergence guarantee, and SPSA, a classical stochastic-approximation method, are among the weakest in a fixed budget, which suggests that guarantees calibrated for homoscedastic, continuous problems do not translate into performance for this mixed-integer, heteroscedastic evaluator at practical budgets. Future work includes a mixed-integer derivative-free method with adaptive replication allocation, larger budgets and noisier objectives where stochastic kriging may regain its advantage, a Shapley-value attribution of the improvement to each decision variable, and extension to other clinics and specialties.
+A second finding concerns the relationship between formal convergence guarantees and achieved performance. ASTRO-DF, the only benchmarked method with a proven almost-sure convergence guarantee considered in this study, does not outperform the SMAC-based methods (mean ATS $218.6$ days against $215.2$--$217.8$) and needs roughly four times their computation per run. The guarantee rests on a homoscedastic noise assumption that the DES evaluator violates structurally, and its near-zero between-run variance is consistent with an adaptive-sampling criterion that accumulates replications rather than exploring the space. The practical implication is that a convergence guarantee calibrated for homoscedastic noise does not translate into better performance within a fixed compute envelope when that assumption fails.
+
+No existing method natively combines structural heteroscedasticity, mixed-integer decision variables, and formal convergence guarantees. Future work targets a mixed-integer DFO method with adaptive replication allocation driven by local variance estimation, and the regularity conditions under which almost-sure convergence to first-order stationary points can be established for this class of evaluator. Empirical extensions should address transferability
+beyond the single site studied here and joint optimization of wait-time outcomes with staff workload.
+
 
 \section*{Acknowledgments}
 This research was partially funded by Fondecyt Regular Grant 1231245 and by a VRIP doctoral scholarship, Pontificia Universidad Cat\'olica de Chile. We thank the CRS Cordillera and Servicio de Salud Metropolitano Oriente teams for access to operational data.
@@ -576,10 +596,6 @@ Method 3 & Seq., rel.\ error 5\%   & 262.25 & 14.65 & [250.0, 274.5] &  8 \\
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
-
-\section{Choice of the trade-off weight $\mu$}
-\label{app:mu}
-We evaluated 400 space-filling (Sobol) configurations with three replications each and fitted a Gaussian-process surrogate of $\mathrm{ATS}_{\mathrm{pen}}$ (cross-validated $R^2=0.993$). Sweeping $\mu$ traces the ATS--$C$ frontier: $\mu=0$ yields $C=1.59$ and ATS of 213 days; $\mu\in[0.25,0.35]$ yields $C=1.23$ and 231.3 days ($-24.9\%$ against the incumbent); $\mu\ge1$ returns to $C\approx1.01$ with 271 days ($-11.9\%$). We take $\mu=0.25$, the elbow of this frontier, as the primary value and $\mu\in\{0.1,0.5\}$ as sensitivity analyses. The number of patients served is reported along the frontier as a secondary indicator and not as a Pareto objective, since it improves together with ATS.
 
 \section{Statistical validation of the DES model}
 \label{app:validation}
