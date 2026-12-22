@@ -1,0 +1,5 @@
+Current (5d, 70%)                                ATS pen  308.0 (sd 6.7)  circuito    806  sin atencion   115
+Management lead5, contact 70%                    ATS pen  273.5 (sd 2.9)  circuito   1241  sin atencion    43
+Management lead7, contact 70% (codigo actual)    ATS pen  271.6 (sd 3.0)  circuito   1248  sin atencion    44
+Management lead5, contact 85% (propuesto)        ATS pen  273.2 (sd 3.9)  circuito   1232  sin atencion     5
+Management lead7, contact 85% (doble conteo)     ATS pen  272.6 (sd 3.8)  circuito   1248  sin atencion     6

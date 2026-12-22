@@ -31,6 +31,13 @@ Re-graficar desde resultados guardados:
 ===============================================================================
 """
 
+# HCMS: usar el simulador corregido (simulador_corregido/) antes que el de la raiz
+import sys as _s, os as _o
+_D = _o.path.dirname(_o.path.abspath(__file__)); _SC = _o.path.join(_D, 'simulador_corregido')
+for _p in (_D, _SC):
+    while _p in _s.path: _s.path.remove(_p)
+    _s.path.insert(0, _p)
+_s.path.remove(_SC); _s.path.insert(0, _SC)
 import sys
 import os
 import json
@@ -57,7 +64,7 @@ if _DIR not in sys.path:
 # ─────────────────────────────────────────────────────────────────
 # Valor baseline (referencia visual en gráficas)
 # ─────────────────────────────────────────────────────────────────
-BASELINE_COSTO = 279.78   # tts_full_days_mean con CFG original
+BASELINE_COSTO = 279.78   # J_hcms con CFG original
 
 # ─────────────────────────────────────────────────────────────────
 # Paleta y etiquetas por módulo
@@ -76,12 +83,12 @@ MODULO_META = {
 
 # Nombres de parámetros del incumbente
 PARAM_NAMES = [
-    "horas_especialista_1ra",
-    "horas_control_post",
+    "cupos_1ra_semana",
+    "cupos_control_semana",
     "cupos_laboratorio_ugd",
     "cupos_ecografia_matrona",
     "cupos_ecografia_ugd",
-    "dias_publicacion",
+    "cupos_laboratorio_matrona",
     "pct_bloqueo_1ra",
     "pct_consultas_vacias",
     "num_matronas",
@@ -91,31 +98,31 @@ PARAM_NAMES = [
 ]
 # Rangos para normalización
 PARAM_RANGES = {
-    "horas_especialista_1ra":   (8,    30),
-    "horas_control_post":       (20,   70),
-    "cupos_laboratorio_ugd":    (20,  100),
-    "cupos_ecografia_matrona":  (10,   50),
-    "cupos_ecografia_ugd":      (10,   50),
-    "dias_publicacion":         (1,    10),
-    "pct_bloqueo_1ra":          (0.05, 0.50),
+    "cupos_1ra_semana":   (10,   40),
+    "cupos_control_semana":       (20,   70),
+    "cupos_laboratorio_ugd":    (54,  100),
+    "cupos_ecografia_matrona":  (25,   50),
+    "cupos_ecografia_ugd":      (25,   50),
+    "cupos_laboratorio_matrona":         (25,   50),
+    "pct_bloqueo_1ra":          (0.05, 0.35),
     "pct_consultas_vacias":     (0.05, 0.50),
-    "num_matronas":             (1,    4),
-    "num_agentes_ugd":          (1,    4),
-    "pct_no_contactabilidad":   (0.05, 0.50),
-    "pct_bloqueo_post_control": (0.05, 0.50),
+    "num_matronas":             (1,     2),
+    "num_agentes_ugd":          (1,     2),
+    "pct_no_contactabilidad":   (0.15, 0.30),
+    "pct_bloqueo_post_control": (0.05, 0.35),
 }
 PARAM_BASELINE = {
-    "horas_especialista_1ra":   16,
-    "horas_control_post":       40,
+    "cupos_1ra_semana":   20,
+    "cupos_control_semana":       40,
     "cupos_laboratorio_ugd":    54,
     "cupos_ecografia_matrona":  25,
     "cupos_ecografia_ugd":      25,
-    "dias_publicacion":         5,
+    "cupos_laboratorio_matrona":         25,
     "pct_bloqueo_1ra":          0.32,
     "pct_consultas_vacias":     0.30,
     "num_matronas":             1,
     "num_agentes_ugd":          1,
-    "pct_no_contactabilidad":   0.15,
+    "pct_no_contactabilidad":   0.30,
     "pct_bloqueo_post_control": 0.34,
 }
 PARAM_LABELS = [
@@ -243,7 +250,7 @@ def run_m4_blackbox(n_trials: int = 30, n_corridas: int = 2, seed: int = 42,
         n_trials         = n_trials,
         n_corridas_eval  = n_corridas,
         seed             = seed,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m4.json",
         output_dir       = "smac_comp_m4",
@@ -275,7 +282,7 @@ def run_m4rf_hpo(n_trials: int = 30, n_corridas: int = 2, seed: int = 42,
         n_trials         = n_trials,
         n_corridas_eval  = n_corridas,
         seed             = seed,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m4rf.json",
         output_dir       = "smac_comp_m4rf",
@@ -304,7 +311,7 @@ def run_m7_sk(n_trials: int = 30, n_corridas: int = 2, seed: int = 42,
         n_trials         = n_trials,
         n_corridas_eval  = n_corridas,
         seed             = seed,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m7.json",
         output_dir       = "smac_comp_m7",
@@ -337,7 +344,7 @@ def run_m8_sk_adaptativo(n_trials: int = 30, n_corridas: int = 2, seed: int = 42
         n_min_reps       = 2,
         n_max_reps       = 6,
         n_warmup         = min(10, n_trials // 3),
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m8.json",
         output_dir       = "smac_comp_m8",
@@ -372,7 +379,7 @@ def run_m9_revi(n_trials: int = 30, n_corridas: int = 2, seed: int = 42,
         n_min_reps       = 2,
         n_max_reps       = 6,
         n_warmup         = min(10, n_trials // 3),
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m9.json",
         output_dir       = "smac_comp_m9",
@@ -405,7 +412,7 @@ def run_m10_kgcp(n_trials: int = 30, n_corridas: int = 2, seed: int = 42,
         seed             = seed,
         n_kgcp_mc        = 32,
         n_kgcp_cand      = 200,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m10.json",
         output_dir       = "smac_comp_m10",
@@ -435,7 +442,7 @@ def run_m11_astrodf(max_iter: int = 50, n_workers: int = 0, seed: int = 42,
         seed             = seed,
         max_iter         = max_iter,
         n_workers        = n_workers,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m11.json",
     )
@@ -462,7 +469,7 @@ def run_m12_strong(max_iter: int = 50, n_workers: int = 0, seed: int = 42,
         seed             = seed,
         max_iter         = max_iter,
         n_workers        = n_workers,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m12.json",
     )
@@ -490,7 +497,7 @@ def run_m13_spsa(max_iter: int = 50, n_reps: int = 5, n_workers: int = 0, seed: 
         max_iter         = max_iter,
         n_reps           = n_reps,
         n_workers        = n_workers,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m13.json",
     )
@@ -518,7 +525,7 @@ def run_m14_aloe(max_iter: int = 50, r: int = 5, n_workers: int = 0, seed: int =
         max_iter         = max_iter,
         r                = r,
         n_workers        = n_workers,
-        objetivo         = "compuesto" if pesos_kpi else "tts_full_days_mean",
+        objetivo         = "compuesto" if pesos_kpi else "J_hcms",
         pesos_kpi        = pesos_kpi,
         guardar_json     = "resultado_comparativa_m14.json",
     )
@@ -695,7 +702,7 @@ def graficar_comparativa(
     fig, axes = plt.subplots(2, 2, figsize=(16, 12))
     fig.suptitle(
         "Comparativa de Módulos de Optimización — Caja Negra\n"
-        "Objetivo: tts_full_days_mean (días) — Simulador Clínica DES",
+        "Objetivo: J_hcms (días) — Simulador Clínica DES",
         fontsize=14, fontweight="bold",
     )
 
@@ -998,8 +1005,10 @@ def _build_parser():
     p.add_argument("--solo_graficas", default=None, metavar="JSON",
                    help="Re-graficar desde JSON ya existente (no re-ejecuta)")
     p.add_argument("--lambda_obj", type=float, default=None,
-                   help="Valor λ para objetivo compuesto f=tts - λ·total_atenciones "
-                        "(obtenido con calibrar_lambda.py). Si se omite usa sólo TTS.")
+                   help="(HCMS) lambda del objetivo J = ATS_penalizado + lambda*(C-1), "
+                        "en dias por unidad de C. Por defecto 10 (o variable HCMS_LAMBDA).")
+    p.add_argument("--mu", type=float, default=None,
+                   help="(HCMS) mu estandarizado: J = ATS + mu*ATS_REF*(C-1) (defecto 0.25; grilla 0.05-2).")
     return p
 
 
@@ -1018,9 +1027,10 @@ def main():
 
     pesos_kpi = None
     if args.lambda_obj is not None:
-        pesos_kpi = {"tts_full_days_mean": 1.0, "total_atenciones": -args.lambda_obj}
-        log.info("Objetivo compuesto activo: f = tts_full - %.4f · total_atenciones",
-                 args.lambda_obj)
+        os.environ["HCMS_LAMBDA"] = str(args.lambda_obj)   # lo lee el simulador (J_hcms) y los workers hijos
+    if args.mu is not None:
+        os.environ["HCMS_MU"] = str(args.mu)
+    log.info("Objetivo HCMS: J = ATS_penalizado + %s*(C-1)", os.environ.get("HCMS_LAMBDA", "10 (defecto)"))
 
     resultados = ejecutar_comparativa(
         modulos     = modulos,

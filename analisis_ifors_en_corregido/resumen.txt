@@ -1,0 +1,13 @@
+Incumbente en simulador corregido: TTS 264.9 | ATS_pen 308.0 | C 1.00 | atenc 1420 | sin atencion 115
+
+             tts_ifors  tts_corr  ats_pen    C   atenc  circuito  sin_atencion   n  rank_ifors  rank_tts_corr  rank_ats_pen
+SPSA             207.1     229.5    261.5  1.7  2255.7    1285.0         396.8  15           1              1             2
+SMAC-GP          209.3     242.6    264.9  1.6  2111.5    1263.5         158.2  15           2              3             5
+SMAC-SK          215.2     241.9    260.9  1.6  2175.7    1305.6         134.5  15           3              2             1
+SK-Adaptive      216.5     243.1    261.7  1.6  2168.2    1301.1         134.1  15           4              4             3
+SK-KGCP          217.8     244.8    263.1  1.6  2143.9    1292.6         137.0  15           5              5             4
+
+Sobre las 75 configuraciones: Spearman(TTS IFORS, TTS corregido) = 0.29 (p=0.011); Kendall = 0.20
+Spearman(TTS IFORS, ATS_pen corregido) = 0.33
+Friedman en tts_full_days_mean: chi2=10.2 p=0.037
+Friedman en ats_cens_penal_days_mean: chi2=2.7 p=0.62

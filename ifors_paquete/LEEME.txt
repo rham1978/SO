@@ -1,0 +1,6 @@
+Paquete IFORS 2026
+- simulador_ifors2026/simulador_clinica_baseline.py : snapshot del simulador de la clinica usado en IFORS (commit a47ef13, 10-jun-2026).
+- modulo*.py : optimizadores en el estado previo a los cambios HCMS (commit d8bac8f^): M4 SMAC-GP (modulo4_smac_v2), M4RF (mismo modulo, tipo hpo), M7 SMAC-SK, M8 SK-Adaptive, M10 SK-KGCP, M11 ASTRO-DF, M13 SPSA, SA (modulo_sa_alrefaei). modulo_comparativa_caja_negra.py define variables y rangos.
+- RESUMEN_MODELOS_IFORS.md y METODOS_DETALLE_IFORS.md: descripcion de cada metodo; paper_ifors2026.tex: texto del paper IFORS.
+Uso: copiar simulador_ifors2026/simulador_clinica_baseline.py junto a los modulos (o ponerlo primero en PYTHONPATH). Los resultados originales (JSON por metodo y seed) no estan en este repositorio.
+Nota: el estado exacto de cada modulo al momento de las corridas de IFORS debe confirmarse con tu copia local.

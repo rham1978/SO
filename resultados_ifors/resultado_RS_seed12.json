@@ -1,0 +1,18 @@
+{
+  "modulo": "RS",
+  "macro_seed": 12,
+  "n_trials_param": 150,
+  "n_eval_usadas": 450,
+  "costo_opt": Infinity,
+  "reeval": {
+    "media": NaN,
+    "sd": NaN,
+    "ic95_lo": NaN,
+    "ic95_hi": NaN,
+    "r_final": 0
+  },
+  "conv_eval": [],
+  "conv_time": [],
+  "incumbente": {},
+  "tiempo_seg": 0.18223285675048828
+}

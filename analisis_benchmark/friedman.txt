@@ -1,0 +1,5 @@
+Bloques completos (seeds con todos los metodos): 15; metodos: ['M10', 'M11', 'M13', 'M4', 'M4RF', 'M7', 'M8', 'RS', 'SA']
+Friedman chi2=65.063  p=4.69e-11
+Rango medio (1=mejor J): M4=1.00, M4RF=3.60, M7=4.30, M8=4.67, RS=4.93, SA=5.73, M11=6.07, M10=6.57, M13=8.13
+Pares significativos (Holm, alfa=0.05): M10 vs M4 (dif +28.8), M10 vs M4RF (dif +10.7), M10 vs M8 (dif +5.7), M11 vs M4 (dif +30.0), M13 vs M4 (dif +35.0), M13 vs M4RF (dif +16.8), M13 vs M7 (dif +14.5), M13 vs M8 (dif +11.8), M13 vs RS (dif +11.5), M4 vs M4RF (dif -18.1), M4 vs M7 (dif -20.5), M4 vs M8 (dif -23.2), M4 vs RS (dif -23.5), M4 vs SA (dif -25.6)
+Nota: p alto = falta de evidencia de diferencia, no equivalencia.

@@ -29,12 +29,12 @@ from scipy import stats
 # Mapeo variable de decisión → campo de SimConfig  (idéntico a _re_evaluar)
 # ──────────────────────────────────────────────────────────────────────────────
 def aplicar_incumbente(cfg, inc):
-    cfg.fixed_weekly_capacity        = int(round(inc["horas_especialista_1ra"])); cfg.use_fixed_weekly_capacity = True
-    cfg.fixed_post_control_capacity  = int(round(inc["horas_control_post"]));     cfg.use_fixed_post_control_hours = True
+    cfg.fixed_weekly_capacity        = int(round(inc["cupos_1ra_semana"])); cfg.use_fixed_weekly_capacity = True
+    cfg.fixed_post_control_capacity  = int(round(inc["cupos_control_semana"]));     cfg.use_fixed_post_control_hours = True
     cfg.ugd_lab_per_week             = int(round(inc["cupos_laboratorio_ugd"]))
     cfg.mat_us_per_week              = int(round(inc["cupos_ecografia_matrona"]))
     cfg.ugd_us_per_week              = int(round(inc["cupos_ecografia_ugd"]))
-    cfg.publish_lead_workdays        = int(round(inc["dias_publicacion"]))
+    cfg.mat_lab_per_week             = int(round(inc["cupos_laboratorio_matrona"]))
     cfg.blocked_pct                  = float(inc["pct_bloqueo_1ra"])
     cfg.empty_control_p_ugd          = float(inc["pct_consultas_vacias"])
     cfg.matrona_capacity             = int(round(inc["num_matronas"]))
@@ -71,24 +71,24 @@ def escenarios_manuales(CFG):
     return {
         # Current = baseline real: capacidad VARIABLE (no fija), defaults
         "Current": dict(use_fixed_weekly_capacity=False, use_fixed_post_control_hours=False,
-                        blocked_pct=0.32, publish_lead_workdays=5, agent_capacity=1,
+                        blocked_pct=0.32, publish_lead_workdays=5, not_contactable_p=0.30, agent_capacity=1,
                         blocked_pct_post_control=0.34, empty_control_p_ugd=0.30),
-        # Management = mismas capacidades base pero FIJAS + menos bloqueo + lead 7
+        # Management = capacidades FIJAS + menos bloqueo + publicacion 7 d => contactabilidad 85 % (publicacion fija en 5 d en el simulador; el efecto de los 7 d entra via contactabilidad, sin doble conteo)
         "Management": dict(use_fixed_weekly_capacity=True,  fixed_weekly_capacity=16,
                            use_fixed_post_control_hours=True, fixed_post_control_capacity=40,
-                           blocked_pct=0.10, publish_lead_workdays=7, agent_capacity=1,
+                           blocked_pct=0.10, publish_lead_workdays=5, not_contactable_p=0.15, agent_capacity=1,
                            blocked_pct_post_control=0.10, empty_control_p_ugd=0.10),
         # Mgmt+Cap = cap 1ra(30) + 2 agentes + 2 matronas + eco 25 (absoluto)
         "Mgmt+Cap": dict(use_fixed_weekly_capacity=True,  fixed_weekly_capacity=30,
                          use_fixed_post_control_hours=True, fixed_post_control_capacity=40,
-                         blocked_pct=0.10, publish_lead_workdays=7, agent_capacity=2,
+                         blocked_pct=0.10, publish_lead_workdays=5, not_contactable_p=0.15, agent_capacity=2,
                          blocked_pct_post_control=0.10, empty_control_p_ugd=0.10,
                          matrona_capacity=2, mat_us_per_week=25),
         # Mgmt+Cap v2 = cap 1ra(40, escenario real; excede el rango del optimizador
         # [8,30]) + 3 agentes + postFC 50 + 2 matronas + eco 50 + lab 50 (absoluto)
         "Mgmt+Cap v2": dict(use_fixed_weekly_capacity=True,  fixed_weekly_capacity=40,
                             use_fixed_post_control_hours=True, fixed_post_control_capacity=50,
-                            blocked_pct=0.10, publish_lead_workdays=7, agent_capacity=3,
+                            blocked_pct=0.10, publish_lead_workdays=5, not_contactable_p=0.15, agent_capacity=3,
                             blocked_pct_post_control=0.10, empty_control_p_ugd=0.10,
                             matrona_capacity=2, mat_us_per_week=50, ugd_lab_per_week=50),
     }
@@ -103,7 +103,7 @@ def _worker_eval(q, idx, seed, cfg_dict):
         from simulador_clinica_baseline import run_once, SimConfig
         cfg = SimConfig(**cfg_dict)
         res = run_once(seed_offset=seed, cfg=cfg)
-        q.put((idx, float(res.get("tts_full_days_mean", float("nan"))),
+        q.put((idx, float(res.get("J_hcms", float("nan"))),
                     float(res.get("total_atenciones", float("nan")))))
     except Exception:
         q.put((idx, float("nan"), float("nan")))
@@ -293,12 +293,12 @@ def analisis_varianza(filas):
 
 # mapeo campo SimConfig → variable de decisión (para mostrar qué cambia cada opción)
 _F2V_DEC = {
-    "fixed_weekly_capacity": "horas_especialista_1ra",
-    "fixed_post_control_capacity": "horas_control_post",
+    "fixed_weekly_capacity": "cupos_1ra_semana",
+    "fixed_post_control_capacity": "cupos_control_semana",
     "ugd_lab_per_week": "cupos_laboratorio_ugd",
     "mat_us_per_week": "cupos_ecografia_matrona",
     "ugd_us_per_week": "cupos_ecografia_ugd",
-    "publish_lead_workdays": "dias_publicacion",
+    "mat_lab_per_week": "cupos_laboratorio_matrona",
     "matrona_capacity": "num_matronas",
     "agent_capacity": "num_agentes_ugd",
     "blocked_pct": "pct_bloqueo_1ra",
@@ -397,7 +397,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--res", default="pipeline_out/resultados")
     ap.add_argument("--r", type=int, default=50, help="réplicas (CRN) por escenario")
-    ap.add_argument("--seed_base", type=int, default=500_000)
+    ap.add_argument("--seed_base", type=int, default=900_000)   # semillas comunes con la reevaluacion de los metodos y el incumbente
     ap.add_argument("--out", default="comparacion_manual")
     ap.add_argument("--solo_metodos", nargs="*", default=None,
                     help="limitar a estos módulos óptimos (def: todos)")
