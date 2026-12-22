@@ -1,0 +1,127 @@
+{
+  "modulo": "M13",
+  "macro_seed": 7,
+  "n_trials_param": 150,
+  "n_eval_usadas": 110,
+  "costo_opt": 226.9297,
+  "reeval": {
+    "media": 227.22387489426777,
+    "sd": 3.928615012942817,
+    "ic95_lo": 226.1349183702691,
+    "ic95_hi": 228.31283141826643,
+    "r_final": 50
+  },
+  "kpis_incumbente": {
+    "total_atenciones_mean": 1658.4,
+    "total_atenciones_first_mean": 660.7,
+    "total_atenciones_post_mean": 997.7,
+    "total_atenciones_sd": 38.89930019364816
+  },
+  "conv_eval": [
+    [
+      10,
+      270.7279
+    ],
+    [
+      20,
+      235.8434
+    ],
+    [
+      30,
+      235.8434
+    ],
+    [
+      40,
+      226.9297
+    ],
+    [
+      50,
+      226.9297
+    ],
+    [
+      60,
+      226.9297
+    ],
+    [
+      70,
+      226.9297
+    ],
+    [
+      80,
+      226.9297
+    ],
+    [
+      90,
+      226.9297
+    ],
+    [
+      100,
+      226.9297
+    ],
+    [
+      110,
+      226.9297
+    ]
+  ],
+  "conv_time": [
+    [
+      0.0,
+      270.7279
+    ],
+    [
+      3105.17,
+      235.8434
+    ],
+    [
+      5968.48,
+      235.8434
+    ],
+    [
+      8562.04,
+      226.9297
+    ],
+    [
+      10081.77,
+      226.9297
+    ],
+    [
+      11166.18,
+      226.9297
+    ],
+    [
+      12934.0,
+      226.9297
+    ],
+    [
+      16656.6,
+      226.9297
+    ],
+    [
+      20712.54,
+      226.9297
+    ],
+    [
+      23925.41,
+      226.9297
+    ],
+    [
+      27784.29,
+      226.9297
+    ]
+  ],
+  "incumbente": {
+    "cupos_ecografia_matrona": 50,
+    "cupos_ecografia_ugd": 50,
+    "cupos_laboratorio_ugd": 20,
+    "dias_publicacion": 1,
+    "horas_control_post": 70,
+    "horas_especialista_1ra": 30,
+    "num_agentes_ugd": 1,
+    "num_matronas": 4,
+    "pct_bloqueo_1ra": 0.5,
+    "pct_bloqueo_post_control": 0.05,
+    "pct_consultas_vacias": 0.05,
+    "pct_no_contactabilidad": 0.5
+  },
+  "tiempo_seg": 50619.93659234047
+}
